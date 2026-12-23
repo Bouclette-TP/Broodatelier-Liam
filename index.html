@@ -60,7 +60,7 @@
                 background: #ffffff !important;
                 color: #000000 !important;
             }
-            header, #kpi-section, #view-planning, .no-print, #order-modal, #delete-modal, #toast {
+            header, #kpi-section, #view-planning, #view-team, .no-print, #order-modal, #delete-modal, #auth-overlay, #toast {
                 display: none !important;
             }
             #view-production {
@@ -93,40 +93,120 @@
         </div>
     </div>
 
+    <!-- AANMELDSCHERM / WACHTWOORD INSTELLEN -->
+    <div id="auth-overlay" class="fixed inset-0 z-50 bg-atelier-black text-white flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-atelier-charcoal border border-atelier-lineDark rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6">
+            <!-- Logo & Titel -->
+            <div class="text-center space-y-3">
+                <div class="w-16 h-16 rounded-full bg-black border border-atelier-lineDark flex items-center justify-center mx-auto">
+                    <svg viewBox="0 0 100 100" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Broodatelier Liam logo">
+                        <path d="M26 42 C17 42 15 22 31 19 C43 16 57 16 69 19 C85 22 83 42 74 42 L74 78 C74 82 70 84 65 84 L35 84 C30 84 26 82 26 78 Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M47 26 L42 76" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M35 33 C43 22 65 24 62 39 C60 47 47 50 41 51 C56 50 66 55 62 68 C58 79 39 78 36 72 C33 66 43 60 66 56" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif text-3xl font-semibold tracking-wide text-white">Broodatelier Liam</h1>
+                    <p class="text-[10px] tracking-[0.26em] uppercase text-neutral-400 mt-1">AMBACHTELIJKE BAKKER</p>
+                </div>
+            </div>
+
+            <!-- Foutmelding -->
+            <div id="auth-error" class="hidden bg-white/10 border border-white/25 text-white text-xs rounded-xl px-3.5 py-2.5 text-center"></div>
+
+            <!-- STAP 1: AANMELDEN -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-username" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Gebruikersnaam</label>
+                    <input id="login-username" type="text" required autocomplete="username" placeholder="Bijv. Liam"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div>
+                    <label for="login-password" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Wachtwoord <span class="normal-case font-normal text-neutral-500">(leeg laten bij 1e keer inloggen)</span></label>
+                    <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <button type="submit" class="w-full bg-white text-atelier-black hover:bg-neutral-200 font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer">
+                    Aanmelden
+                </button>
+                <p class="text-[11px] text-neutral-500 text-center pt-1">
+                    Eerste keer? Vul enkel uw naam in (bijv. <strong class="text-neutral-300">Liam</strong>) en klik op <span class="text-neutral-300">Aanmelden</span> om uw wachtwoord te kiezen.
+                </p>
+            </form>
+
+            <!-- STAP 2: WACHTWOORD INSTELLEN (1e login of na reset) -->
+            <form id="setup-password-form" class="hidden space-y-4">
+                <div class="bg-black/60 border border-atelier-lineDark rounded-xl p-3 text-center">
+                    <p class="text-xs text-neutral-300">Welkom <strong id="setup-username-label" class="text-white"></strong>!</p>
+                    <p class="text-[11px] text-neutral-400 mt-0.5">Kies uw persoonlijk wachtwoord voor dit account.</p>
+                </div>
+                <div>
+                    <label for="setup-password" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Nieuw wachtwoord *</label>
+                    <input id="setup-password" type="password" required minlength="4" autocomplete="new-password" placeholder="Minimaal 4 tekens"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div>
+                    <label for="setup-password-confirm" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Bevestig wachtwoord *</label>
+                    <input id="setup-password-confirm" type="password" required minlength="4" autocomplete="new-password" placeholder="Herhaal wachtwoord"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div class="flex gap-2.5">
+                    <button type="button" id="btn-back-to-login" class="px-4 py-3 rounded-xl border border-atelier-lineDark text-neutral-300 hover:text-white text-sm font-medium transition-colors cursor-pointer">
+                        Terug
+                    </button>
+                    <button type="submit" class="flex-1 bg-white text-atelier-black hover:bg-neutral-200 font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer">
+                        Wachtwoord opslaan & inloggen
+                    </button>
+                </div>
+            </form>
+
+            <p class="text-[10px] text-neutral-500 text-center border-t border-atelier-lineDark pt-4">
+                Lokaal opgeslagen (GitHub Pages) • Klaar voor cloud-synchronisatie
+            </p>
+        </div>
+    </div>
+
     <!-- HOOFDHEADER (Diep antraciet/matzwart in stijl van het logo) -->
     <header class="bg-atelier-black text-white border-b border-atelier-lineDark sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <!-- Logo & Merknaam -->
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-full bg-black border border-atelier-lineDark flex items-center justify-center shrink-0">
-                        <!-- Minimalistisch SVG-lijntekenlogo: snee brood met sierlijke 'B' -->
-                        <svg viewBox="0 0 100 100" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Broodatelier Liam logo">
-                            <!-- Omtrek snee brood -->
-                            <path d="M26 42 C17 42 15 22 31 19 C43 16 57 16 69 19 C85 22 83 42 74 42 L74 78 C74 82 70 84 65 84 L35 84 C30 84 26 82 26 78 Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            <!-- Sierlijke 'B' in het midden -->
-                            <path d="M47 26 L42 76" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
-                            <path d="M35 33 C43 22 65 24 62 39 C60 47 47 50 41 51 C56 50 66 55 62 68 C58 79 39 78 36 72 C33 66 43 60 66 56" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="font-serif text-2xl sm:text-[26px] font-semibold tracking-wide text-white leading-none">Broodatelier Liam</h1>
-                        <div class="flex items-center gap-2.5 mt-1">
-                            <p class="text-[10px] tracking-[0.26em] uppercase text-neutral-300 font-medium">AMBACHTELIJKE BAKKER</p>
-                            <span class="text-neutral-600">•</span>
-                            <p class="text-[11px] text-neutral-400 flex items-center gap-1.5">
-                                <span id="connection-dot" class="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-pulse"></span>
-                                <span id="connection-status">Verbinden...</span>
-                            </p>
+                <!-- Primaire actieknop + Gebruiker -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div id="user-badge" class="hidden sm:flex items-center gap-2 bg-atelier-charcoal border border-atelier-lineDark px-3 py-1.5 rounded-xl">
+                        <div class="w-7 h-7 rounded-full bg-white text-atelier-black font-bold text-xs flex items-center justify-center uppercase" id="user-avatar">L</div>
+                        <div class="leading-tight">
+                            <p id="user-name-label" class="text-xs font-semibold text-white">Liam</p>
+                            <p id="user-role-label" class="text-[10px] text-neutral-400">Hoofdbeheerder</p>
                         </div>
                     </div>
-                </div>
-
-                <!-- Primaire actieknop -->
-                <div class="flex items-center gap-2.5">
-                    <button id="btn-open-modal" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-atelier-black hover:bg-neutral-200 active:scale-[0.98] font-semibold text-sm px-5 py-2.5 rounded-xl transition-all cursor-pointer">
+                    <button id="btn-open-modal" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white text-atelier-black hover:bg-neutral-200 active:scale-[0.98] font-semibold text-sm px-5 py-2.5 rounded-xl transition-all cursor-pointer">
                         <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
                         <span>Nieuwe bestelling</span>
+                    </button>
+                    <button id="btn-logout" title="Uitloggen" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-atelier-charcoal border border-atelier-lineDark text-neutral-300 hover:text-white hover:border-neutral-500 text-xs font-semibold transition-colors cursor-pointer">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Uitloggen</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigatie Tabs + Weekkiezer -->
+            <div class="mt-4 pt-3 border-t border-atelier-lineDark flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Tabs -->
+                <div class="inline-flex flex-wrap bg-atelier-charcoal p-1 rounded-xl border border-atelier-lineDark self-start gap-1">
+                    <button id="tab-planning" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        Weekplanning
+                    </button>
+                    <button id="tab-production" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                        Bakkerij / Productie
+                    </button>
+                    <button id="tab-team" class="hidden px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white items-center gap-2 cursor-pointer">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        Team & Rechten
                     </button>
                 </div>
             </div>
@@ -277,6 +357,69 @@
             </div>
         </div>
 
+        <!-- VIEW 3: TEAM & RECHTEN (Alleen met manageUsers permissie) -->
+        <div id="view-team" class="hidden space-y-6">
+            <!-- Nieuwe medewerker aanmaken -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-atelier-lineLight">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-atelier-black">Nieuwe medewerker toevoegen</h2>
+                        <p class="text-sm text-atelier-muted">Nieuwe accounts starten zonder wachtwoord. De medewerker kiest zelf een wachtwoord bij de eerste aanmelding.</p>
+                    </div>
+                </div>
+                <form id="create-user-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Gebruikersnaam / Naam *</label>
+                            <input type="text" id="new-user-name" required placeholder="Bijv. Sofie"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Functie / Rol *</label>
+                            <input type="text" id="new-user-role" required placeholder="Bijv. Winkel, Bakkerij, Manager"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                        </div>
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-atelier-black text-white hover:bg-neutral-800 font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors cursor-pointer">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                Account aanmaken
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs text-atelier-black">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-create" checked class="accent-black w-4 h-4">
+                            Bestellingen toevoegen
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-edit" checked class="accent-black w-4 h-4">
+                            Bestellingen bewerken / status wijzigen
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-delete" class="accent-black w-4 h-4">
+                            Bestellingen verwijderen
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-prod" checked class="accent-black w-4 h-4">
+                            Bakkerij / Productie bekijken
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-manage" class="accent-black w-4 h-4">
+                            Team & rechten beheren
+                        </label>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Bestaande accounts -->
+            <div class="space-y-3">
+                <h3 class="font-serif text-xl font-bold text-atelier-black">Overzicht accounts & rechten</h3>
+                <div id="team-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- Dynamisch gevuld via JS -->
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <!-- MODALE: NIEUWE / BEWERK BESTELLING -->
@@ -424,20 +567,23 @@
 
     <!-- FIREBASE & APPLICATIELOGICA -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // Opslagsleutels in localStorage (direct klaar voor GitHub Pages zonder backend)
+        const STORAGE_USERS_KEY = 'broodatelier_liam_users_v1';
+        const STORAGE_ORDERS_KEY = 'broodatelier_liam_orders_v1';
+        const STORAGE_SESSION_KEY = 'broodatelier_liam_session_v1';
 
-        // Firebase configuratie
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'broodatelier-liam-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let ordersColRef = null;
+        const DEFAULT_PERMS_LABELS = [
+            { key: 'createOrders', label: 'Bestellingen toevoegen' },
+            { key: 'editOrders', label: 'Bestellingen bewerken / status wijzigen' },
+            { key: 'deleteOrders', label: 'Bestellingen verwijderen' },
+            { key: 'viewProduction', label: 'Bakkerij / Productie bekijken' },
+            { key: 'manageUsers', label: 'Team & rechten beheren' }
+        ];
 
         // Globale status
+        let users = [];
+        let activeSessionUser = null;
+        let pendingSetupUser = null;
         let allOrders = [];
         let activeTab = 'planning';
         let currentWeekStart = getMonday(new Date());
@@ -447,6 +593,165 @@
         // Nederlandse dag- en maandnamen
         const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
         const MONTHS_NL = ['jan.', 'feb.', 'mrt.', 'apr.', 'mei', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
+
+        // Veilig wachtwoord hashen (SHA-256 via Web Crypto API met fallback)
+        async function hashPassword(password) {
+            if (window.crypto && window.crypto.subtle) {
+                const enc = new TextEncoder().encode(password);
+                const buf = await window.crypto.subtle.digest('SHA-256', enc);
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            // Eenvoudige fallback indien niet beschikbaar
+            let hash = 0;
+            for (let i = 0; i < password.length; i++) {
+                hash = ((hash << 5) - hash) + password.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'fb_' + Math.abs(hash).toString(16);
+        }
+
+        function saveUsers() {
+            localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+        }
+
+        function saveOrders() {
+            localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(allOrders));
+        }
+
+        function loadUsers() {
+            try {
+                const raw = localStorage.getItem(STORAGE_USERS_KEY);
+                users = raw ? JSON.parse(raw) : [];
+            } catch {
+                users = [];
+            }
+            // Zorg ervoor dat het hoofdaccount 'Liam' altijd bestaat
+            let liam = users.find(u => u.username.toLowerCase() === 'liam');
+            if (!liam) {
+                liam = {
+                    id: 'user-liam-admin',
+                    username: 'Liam',
+                    role: 'Hoofdbeheerder / Eigenaar',
+                    passwordHash: null,
+                    mustSetPassword: true,
+                    isMainAdmin: true,
+                    permissions: {
+                        createOrders: true,
+                        editOrders: true,
+                        deleteOrders: true,
+                        viewProduction: true,
+                        manageUsers: true
+                    }
+                };
+                users.unshift(liam);
+                saveUsers();
+            } else {
+                liam.isMainAdmin = true;
+                liam.permissions = {
+                    createOrders: true,
+                    editOrders: true,
+                    deleteOrders: true,
+                    viewProduction: true,
+                    manageUsers: true
+                };
+            }
+        }
+
+        function loadOrders() {
+            try {
+                const raw = localStorage.getItem(STORAGE_ORDERS_KEY);
+                allOrders = raw ? JSON.parse(raw) : [];
+            } catch {
+                allOrders = [];
+            }
+        }
+
+        function hasPermission(permKey) {
+            if (!activeSessionUser) return false;
+            if (activeSessionUser.isMainAdmin) return true;
+            return Boolean(activeSessionUser.permissions && activeSessionUser.permissions[permKey]);
+        }
+
+        function applyPermissionsUI() {
+            const btnNew = document.getElementById('btn-open-modal');
+            const tabProd = document.getElementById('tab-production');
+            const tabTeam = document.getElementById('tab-team');
+            const userBadge = document.getElementById('user-badge');
+
+            if (activeSessionUser) {
+                document.getElementById('user-name-label').textContent = activeSessionUser.username;
+                document.getElementById('user-role-label').textContent = activeSessionUser.role;
+                document.getElementById('user-avatar').textContent = activeSessionUser.username.charAt(0).toUpperCase();
+                userBadge.classList.remove('hidden');
+            }
+
+            // Knop Nieuwe bestelling
+            if (hasPermission('createOrders')) {
+                btnNew.classList.remove('hidden');
+            } else {
+                btnNew.classList.add('hidden');
+            }
+
+            // Tab Bakkerij / Productie
+            if (hasPermission('viewProduction')) {
+                tabProd.classList.remove('hidden');
+            } else {
+                tabProd.classList.add('hidden');
+                if (activeTab === 'production') switchTab('planning');
+            }
+
+            // Tab Team & Rechten
+            if (hasPermission('manageUsers')) {
+                tabTeam.classList.remove('hidden');
+                tabTeam.classList.add('flex');
+            } else {
+                tabTeam.classList.add('hidden');
+                tabTeam.classList.remove('flex');
+                if (activeTab === 'team') switchTab('planning');
+            }
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function clearAuthError() {
+            const el = document.getElementById('auth-error');
+            el.classList.add('hidden');
+            el.textContent = '';
+        }
+
+        function loginSuccess(user) {
+            activeSessionUser = user;
+            localStorage.setItem(STORAGE_SESSION_KEY, user.id);
+            document.getElementById('auth-overlay').classList.add('hidden');
+            document.getElementById('login-form').reset();
+            document.getElementById('setup-password-form').reset();
+            document.getElementById('setup-password-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            clearAuthError();
+
+            const dot = document.getElementById('connection-dot');
+            const statusText = document.getElementById('connection-status');
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            statusText.textContent = 'Lokaal opgeslagen';
+
+            applyPermissionsUI();
+            renderAll();
+            showToast(`Welkom, ${user.username}`);
+        }
+
+        function logout() {
+            activeSessionUser = null;
+            pendingSetupUser = null;
+            localStorage.removeItem(STORAGE_SESSION_KEY);
+            document.getElementById('auth-overlay').classList.remove('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('setup-password-form').classList.add('hidden');
+            clearAuthError();
+        }
 
         // Datumhelpers
         function getMonday(d) {
@@ -560,12 +865,14 @@
         // --- RENDER FUNCTIES ---
 
         function renderAll() {
+            if (!activeSessionUser) return;
             renderWeekHeader();
             renderKPIs();
             renderDayTabs();
             renderOrders();
             renderProductionSelect();
             renderProduction();
+            renderTeamList();
             lucide.createIcons();
         }
 
@@ -708,6 +1015,8 @@
                 const isDone = order.status === 'Opgehaald';
                 const isPaid = order.paymentStatus === 'Betaald';
                 const nextStatus = getNextStatus(order.status);
+                const canEdit = hasPermission('editOrders');
+                const canDelete = hasPermission('deleteOrders');
 
                 const itemsHtml = (order.items || []).map(item => `
                     <li class="flex items-start gap-2.5 text-sm py-1.5 border-b border-neutral-100 last:border-0">
@@ -738,8 +1047,8 @@
                                     ` : ''}
                                 </div>
                             </div>
-                            <button onclick="window.togglePayment('${order.id}', '${order.paymentStatus}')" title="Klik om betaalstatus te wijzigen"
-                                class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 transition-colors cursor-pointer ${
+                            <button ${canEdit ? `onclick="window.togglePayment('${order.id}', '${order.paymentStatus}')"` : 'disabled'} title="${canEdit ? 'Klik om betaalstatus te wijzigen' : 'Geen toestemming'}"
+                                class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 transition-colors ${canEdit ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'} ${
                                     isPaid
                                         ? 'bg-atelier-black text-white border-atelier-black'
                                         : 'bg-white text-atelier-black border-neutral-300 hover:border-atelier-black'
@@ -761,19 +1070,21 @@
                             </div>
 
                             <div class="flex items-center gap-1.5">
-                                <button onclick="window.cycleStatus('${order.id}', '${order.status}')" title="Naar: ${nextStatus}"
-                                    class="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 hover:opacity-85 ${getStatusBadgeClass(order.status)}">
+                                <button ${canEdit ? `onclick="window.cycleStatus('${order.id}', '${order.status}')"` : 'disabled'} title="${canEdit ? 'Naar: ' + nextStatus : 'Geen toestemming'}"
+                                    class="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 ${canEdit ? 'cursor-pointer hover:opacity-85' : 'cursor-not-allowed opacity-75'} ${getStatusBadgeClass(order.status)}">
                                     <span>${escapeHtml(order.status || 'Te doen')}</span>
-                                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                    ${canEdit ? `<i data-lucide="arrow-right" class="w-3 h-3"></i>` : ''}
                                 </button>
+                                ${canEdit ? `
                                 <button onclick="window.editOrder('${order.id}')" title="Bewerken"
                                     class="p-1.5 rounded-lg text-neutral-500 hover:text-atelier-black hover:bg-neutral-200 transition-colors cursor-pointer">
                                     <i data-lucide="pencil" class="w-4 h-4"></i>
-                                </button>
+                                </button>` : ''}
+                                ${canDelete ? `
                                 <button onclick="window.askDeleteOrder('${order.id}', '${escapeHtml(order.clientName).replace(/'/g, "\\'")}')" title="Verwijderen"
                                     class="p-1.5 rounded-lg text-neutral-500 hover:text-atelier-black hover:bg-neutral-200 transition-colors cursor-pointer">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                </button>` : ''}
                             </div>
                         </div>
                     </article>
@@ -890,6 +1201,64 @@
             `;
         }
 
+        function renderTeamList() {
+            const container = document.getElementById('team-list-container');
+            if (!container || !hasPermission('manageUsers')) return;
+
+            container.innerHTML = users.map(u => {
+                const isMain = Boolean(u.isMainAdmin);
+                const needsPw = !u.passwordHash || u.mustSetPassword;
+
+                const permsHtml = DEFAULT_PERMS_LABELS.map(p => {
+                    const checked = isMain || Boolean(u.permissions && u.permissions[p.key]);
+                    return `
+                        <label class="flex items-center gap-2 text-xs text-atelier-black ${isMain ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}">
+                            <input type="checkbox" ${checked ? 'checked' : ''} ${isMain ? 'disabled' : ''}
+                                onchange="window.toggleUserPermission('${u.id}', '${p.key}', this.checked)"
+                                class="accent-black w-4 h-4 rounded">
+                            <span>${p.label}</span>
+                        </label>
+                    `;
+                }).join('');
+
+                return `
+                    <article class="bg-white rounded-2xl border border-atelier-lineLight p-5 flex flex-col gap-4">
+                        <div class="flex items-start justify-between gap-3 border-b border-atelier-lineLight pb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full ${isMain ? 'bg-atelier-black text-white' : 'bg-atelier-offwhite border border-atelier-lineLight text-atelier-black'} font-bold text-sm flex items-center justify-center uppercase">
+                                    ${escapeHtml(u.username.charAt(0))}
+                                </div>
+                                <div>
+                                    <h4 class="font-serif font-bold text-xl text-atelier-black leading-none flex items-center gap-2">
+                                        ${escapeHtml(u.username)}
+                                        ${isMain ? '<span class="font-sans text-[10px] uppercase tracking-wider bg-atelier-black text-white px-2 py-0.5 rounded-full">Eigenaar</span>' : ''}
+                                    </h4>
+                                    <p class="text-xs text-atelier-muted mt-1">${escapeHtml(u.role)}</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${needsPw ? 'bg-neutral-100 text-neutral-700 border-neutral-300' : 'bg-atelier-black text-white border-atelier-black'}">
+                                ${needsPw ? 'Wachtwoord instellen bij login' : 'Actief'}
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${permsHtml}</div>
+
+                        <div class="pt-3 border-t border-atelier-lineLight flex items-center justify-end gap-2">
+                            <button onclick="window.resetUserPassword('${u.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-atelier-offwhite border border-atelier-lineLight hover:border-atelier-black text-atelier-black transition-colors cursor-pointer">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                Wachtwoord resetten
+                            </button>
+                            ${!isMain ? `
+                            <button onclick="window.deleteUser('${u.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-atelier-offwhite border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                Verwijderen
+                            </button>` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
         function escapeHtml(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
@@ -937,6 +1306,8 @@
         }
 
         function openModal(order = null) {
+            if (order && !hasPermission('editOrders')) return;
+            if (!order && !hasPermission('createOrders')) return;
             const modal = document.getElementById('order-modal');
             const title = document.getElementById('modal-title');
             const rowsContainer = document.getElementById('items-rows-container');
@@ -949,7 +1320,7 @@
                 document.getElementById('input-phone').value = order.phone || '';
                 document.getElementById('input-date').value = order.pickupDate || formatDateISO(new Date());
                 document.getElementById('input-time').value = order.pickupTime || '08:30';
-                document.getElementById('input-employee').value = order.employeeName || '';
+                document.getElementById('input-employee').value = order.employeeName || (activeSessionUser ? activeSessionUser.username : '');
                 document.getElementById('input-payment').value = order.paymentStatus || 'Niet betaald';
                 document.getElementById('input-status').value = order.status || 'Te doen';
 
@@ -960,6 +1331,7 @@
                 document.getElementById('order-form').reset();
                 document.getElementById('input-date').value = selectedDayFilter !== 'ALL' ? selectedDayFilter : formatDateISO(new Date());
                 document.getElementById('input-time').value = '08:30';
+                document.getElementById('input-employee').value = activeSessionUser ? activeSessionUser.username : '';
                 addItemRow();
             }
 
@@ -974,60 +1346,38 @@
             modal.classList.remove('flex');
         }
 
-        // Globale acties
-        window.selectDay = (iso) => {
-            selectedDayFilter = iso;
-            renderDayTabs();
-            renderOrders();
-            lucide.createIcons();
-        };
-
-        window.cycleStatus = async (id, currentStatus) => {
+        window.cycleStatus = (id, currentStatus) => {
+            if (!hasPermission('editOrders')) return;
             const newStatus = getNextStatus(currentStatus);
-            if (ordersColRef && db) {
-                try {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), { status: newStatus });
-                    showToast(`Status: ${newStatus}`);
-                } catch (e) {
-                    console.error(e);
-                    showToast("Fout bij bijwerken");
-                }
-            } else {
-                const target = allOrders.find(o => o.id === id);
-                if (target) {
-                    target.status = newStatus;
-                    renderAll();
-                    showToast(`Status: ${newStatus}`);
-                }
+            const target = allOrders.find(o => o.id === id);
+            if (target) {
+                target.status = newStatus;
+                saveOrders();
+                renderAll();
+                showToast(`Status: ${newStatus}`);
             }
         };
 
-        window.togglePayment = async (id, currentPayment) => {
+        window.togglePayment = (id, currentPayment) => {
+            if (!hasPermission('editOrders')) return;
             const newPayment = currentPayment === 'Betaald' ? 'Niet betaald' : 'Betaald';
-            if (ordersColRef && db) {
-                try {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), { paymentStatus: newPayment });
-                    showToast(`Betaalstatus: ${newPayment}`);
-                } catch (e) {
-                    console.error(e);
-                    showToast("Fout bij bijwerken");
-                }
-            } else {
-                const target = allOrders.find(o => o.id === id);
-                if (target) {
-                    target.paymentStatus = newPayment;
-                    renderAll();
-                    showToast(`Betaalstatus: ${newPayment}`);
-                }
+            const target = allOrders.find(o => o.id === id);
+            if (target) {
+                target.paymentStatus = newPayment;
+                saveOrders();
+                renderAll();
+                showToast(`Betaalstatus: ${newPayment}`);
             }
         };
 
         window.editOrder = (id) => {
+            if (!hasPermission('editOrders')) return;
             const order = allOrders.find(o => o.id === id);
             if (order) openModal(order);
         };
 
         window.askDeleteOrder = (id, clientName) => {
+            if (!hasPermission('deleteOrders')) return;
             orderToDeleteId = id;
             document.getElementById('delete-modal-text').textContent = `Weet u zeker dat u de bestelling van ${clientName} wilt verwijderen?`;
             const dm = document.getElementById('delete-modal');
@@ -1035,7 +1385,156 @@
             dm.classList.add('flex');
         };
 
+        // Team & Rechten acties
+        window.toggleUserPermission = (userId, permKey, checked) => {
+            if (!hasPermission('manageUsers')) return;
+            const u = users.find(x => x.id === userId);
+            if (!u || u.isMainAdmin) return;
+            if (!u.permissions) u.permissions = {};
+            u.permissions[permKey] = checked;
+            saveUsers();
+            if (activeSessionUser && activeSessionUser.id === u.id) {
+                activeSessionUser = u;
+                applyPermissionsUI();
+            }
+            showToast(`Rechten bijgewerkt voor ${u.username}`);
+        };
+
+        window.resetUserPassword = (userId) => {
+            if (!hasPermission('manageUsers')) return;
+            const u = users.find(x => x.id === userId);
+            if (!u) return;
+            u.passwordHash = null;
+            u.mustSetPassword = true;
+            saveUsers();
+            renderTeamList();
+            lucide.createIcons();
+            showToast(`Wachtwoord van ${u.username} gereset`);
+        };
+
+        window.deleteUser = (userId) => {
+            if (!hasPermission('manageUsers')) return;
+            const u = users.find(x => x.id === userId);
+            if (!u || u.isMainAdmin) return;
+            users = users.filter(x => x.id !== userId);
+            saveUsers();
+            renderTeamList();
+            lucide.createIcons();
+            showToast(`Account ${u.username} verwijderd`);
+        };
+
         // --- EVENT LISTENERS ---
+
+        // Login formulier
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAuthError();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+
+            if (!user) {
+                showAuthError('Onbekende gebruikersnaam. Vraag Liam om uw account aan te maken.');
+                return;
+            }
+
+            // Eerste keer inloggen of na wachtwoordreset
+            if (!user.passwordHash || user.mustSetPassword) {
+                pendingSetupUser = user;
+                document.getElementById('setup-username-label').textContent = user.username;
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('setup-password-form').classList.remove('hidden');
+                document.getElementById('setup-password').focus();
+                return;
+            }
+
+            if (!password) {
+                showAuthError('Vul uw wachtwoord in om aan te melden.');
+                return;
+            }
+
+            const hashed = await hashPassword(password);
+            if (hashed !== user.passwordHash) {
+                showAuthError('Onjuist wachtwoord.');
+                return;
+            }
+
+            loginSuccess(user);
+        });
+
+        // Wachtwoord instellen formulier
+        document.getElementById('setup-password-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAuthError();
+            if (!pendingSetupUser) return;
+            const pw = document.getElementById('setup-password').value;
+            const confirmPw = document.getElementById('setup-password-confirm').value;
+
+            if (pw.length < 4) {
+                showAuthError('Het wachtwoord moet minimaal 4 tekens bevatten.');
+                return;
+            }
+            if (pw !== confirmPw) {
+                showAuthError('De wachtwoorden komen niet overeen.');
+                return;
+            }
+
+            pendingSetupUser.passwordHash = await hashPassword(pw);
+            pendingSetupUser.mustSetPassword = false;
+            saveUsers();
+            const loggedUser = pendingSetupUser;
+            pendingSetupUser = null;
+            loginSuccess(loggedUser);
+        });
+
+        document.getElementById('btn-back-to-login').addEventListener('click', () => {
+            pendingSetupUser = null;
+            clearAuthError();
+            document.getElementById('setup-password-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', logout);
+
+        // Nieuwe medewerker aanmaken
+        document.getElementById('create-user-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!hasPermission('manageUsers')) return;
+            const name = document.getElementById('new-user-name').value.trim();
+            const role = document.getElementById('new-user-role').value.trim();
+            if (!name || !role) return;
+
+            if (users.some(u => u.username.toLowerCase() === name.toLowerCase())) {
+                showToast('Deze gebruikersnaam bestaat al');
+                return;
+            }
+
+            const newUser = {
+                id: 'user-' + Date.now(),
+                username: name,
+                role: role,
+                passwordHash: null,
+                mustSetPassword: true,
+                isMainAdmin: false,
+                permissions: {
+                    createOrders: document.getElementById('new-perm-create').checked,
+                    editOrders: document.getElementById('new-perm-edit').checked,
+                    deleteOrders: document.getElementById('new-perm-delete').checked,
+                    viewProduction: document.getElementById('new-perm-prod').checked,
+                    manageUsers: document.getElementById('new-perm-manage').checked
+                }
+            };
+
+            users.push(newUser);
+            saveUsers();
+            e.target.reset();
+            document.getElementById('new-perm-create').checked = true;
+            document.getElementById('new-perm-edit').checked = true;
+            document.getElementById('new-perm-prod').checked = true;
+            renderTeamList();
+            lucide.createIcons();
+            showToast(`Account aangemaakt voor ${name}`);
+        });
 
         document.getElementById('btn-open-modal').addEventListener('click', () => openModal());
         document.getElementById('btn-close-modal').addEventListener('click', closeModal);
@@ -1056,9 +1555,11 @@
             });
         });
 
-        document.getElementById('order-form').addEventListener('submit', async (e) => {
+        document.getElementById('order-form').addEventListener('submit', (e) => {
             e.preventDefault();
             const id = document.getElementById('order-id').value;
+            if (id && !hasPermission('editOrders')) return;
+            if (!id && !hasPermission('createOrders')) return;
 
             const items = [];
             document.querySelectorAll('#items-rows-container .item-row').forEach(row => {
@@ -1085,33 +1586,17 @@
                 updatedAt: new Date().toISOString()
             };
 
-            if (ordersColRef && db) {
-                try {
-                    if (id) {
-                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), payload);
-                        showToast("Bestelling bijgewerkt");
-                    } else {
-                        payload.createdAt = new Date().toISOString();
-                        await addDoc(ordersColRef, payload);
-                        showToast("Bestelling opgeslagen");
-                    }
-                    closeModal();
-                } catch (err) {
-                    console.error(err);
-                    showToast("Fout bij opslaan");
-                }
+            if (id) {
+                const idx = allOrders.findIndex(o => o.id === id);
+                if (idx !== -1) allOrders[idx] = { id, ...payload };
+                showToast("Bestelling bijgewerkt");
             } else {
-                if (id) {
-                    const idx = allOrders.findIndex(o => o.id === id);
-                    if (idx !== -1) allOrders[idx] = { id, ...payload };
-                    showToast("Bestelling bijgewerkt");
-                } else {
-                    allOrders.push({ id: 'local-' + Date.now(), ...payload });
-                    showToast("Bestelling opgeslagen");
-                }
-                closeModal();
-                renderAll();
+                allOrders.push({ id: 'ord-' + Date.now(), createdAt: new Date().toISOString(), ...payload });
+                showToast("Bestelling opgeslagen");
             }
+            saveOrders();
+            closeModal();
+            renderAll();
         });
 
         document.getElementById('btn-cancel-delete').addEventListener('click', () => {
@@ -1120,21 +1605,12 @@
             document.getElementById('delete-modal').classList.remove('flex');
         });
 
-        document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
-            if (!orderToDeleteId) return;
-            if (ordersColRef && db) {
-                try {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderToDeleteId));
-                    showToast("Bestelling verwijderd");
-                } catch (e) {
-                    console.error(e);
-                    showToast("Fout bij verwijderen");
-                }
-            } else {
-                allOrders = allOrders.filter(o => o.id !== orderToDeleteId);
-                renderAll();
-                showToast("Bestelling verwijderd");
-            }
+        document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+            if (!orderToDeleteId || !hasPermission('deleteOrders')) return;
+            allOrders = allOrders.filter(o => o.id !== orderToDeleteId);
+            saveOrders();
+            renderAll();
+            showToast("Bestelling verwijderd");
             orderToDeleteId = null;
             document.getElementById('delete-modal').classList.add('hidden');
             document.getElementById('delete-modal').classList.remove('flex');
@@ -1174,34 +1650,55 @@
         // Tabs
         const tabPlanning = document.getElementById('tab-planning');
         const tabProduction = document.getElementById('tab-production');
+        const tabTeam = document.getElementById('tab-team');
         const viewPlanning = document.getElementById('view-planning');
         const viewProduction = document.getElementById('view-production');
+        const viewTeam = document.getElementById('view-team');
 
-        tabPlanning.addEventListener('click', () => {
-            activeTab = 'planning';
-            tabPlanning.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
-            tabProduction.className = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
-            viewPlanning.classList.remove('hidden');
-            viewProduction.classList.add('hidden');
-        });
+        const activeTabClass = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
+        const inactiveTabClass = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
 
-        tabProduction.addEventListener('click', () => {
-            activeTab = 'production';
-            tabProduction.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
-            tabPlanning.className = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
-            viewProduction.classList.remove('hidden');
-            viewPlanning.classList.add('hidden');
-            renderProduction();
+        function switchTab(tab) {
+            if (tab === 'production' && !hasPermission('viewProduction')) return;
+            if (tab === 'team' && !hasPermission('manageUsers')) return;
+            activeTab = tab;
+
+            tabPlanning.className = tab === 'planning' ? activeTabClass : inactiveTabClass;
+            tabProduction.className = tab === 'production' ? activeTabClass : inactiveTabClass;
+            if (hasPermission('manageUsers')) {
+                tabTeam.className = tab === 'team' ? activeTabClass : inactiveTabClass;
+            }
+
+            viewPlanning.classList.toggle('hidden', tab !== 'planning');
+            viewProduction.classList.toggle('hidden', tab !== 'production');
+            viewTeam.classList.toggle('hidden', tab !== 'team');
+
+            if (tab === 'production') renderProduction();
+            if (tab === 'team') renderTeamList();
             lucide.createIcons();
-        });
+        }
+
+        tabPlanning.addEventListener('click', () => switchTab('planning'));
+        tabProduction.addEventListener('click', () => switchTab('production'));
+        tabTeam.addEventListener('click', () => switchTab('team'));
 
         document.getElementById('prod-day-select').addEventListener('change', () => {
             renderProduction();
             lucide.createIcons();
         });
 
-        // Start
-        initFirebase();
+        // Start applicatie
+        loadUsers();
+        loadOrders();
+        lucide.createIcons();
+
+        const savedSessionId = localStorage.getItem(STORAGE_SESSION_KEY);
+        if (savedSessionId) {
+            const found = users.find(u => u.id === savedSessionId);
+            if (found && found.passwordHash && !found.mustSetPassword) {
+                loginSuccess(found);
+            }
+        }
     </script>
 </body>
 </html>
