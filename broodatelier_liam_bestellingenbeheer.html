@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broodatelier Liam - Ambachtelijke Bakker | Bestellingen</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond / Playfair Display (Verfijnd serif) & Inter (Clean sans-serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                    },
+                    colors: {
+                        atelier: {
+                            black: '#0f0f10',
+                            charcoal: '#141416',
+                            lineDark: '#2a2a2e',
+                            lineLight: '#e5e5e7',
+                            offwhite: '#f8f8f9',
+                            muted: '#6b6b73',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8f8f9;
+            color: #0f0f10;
+        }
+        /* Minimalistische scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f0f2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c8c8ce;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0f0f10;
+        }
+        /* Printstijl voor Bakkerij / Productie overzicht */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            header, #kpi-section, #view-planning, .no-print, #order-modal, #delete-modal, #toast {
+                display: none !important;
+            }
+            #view-production {
+                display: block !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-only-header {
+                display: flex !important;
+            }
+            .print-card {
+                border: 1px solid #000 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-black selection:text-white">
+
+    <!-- ENKEL BIJ PRINTEN ZICHTBARE HEADER -->
+    <div class="print-only-header hidden items-center justify-between border-b-2 border-black pb-4 mb-6">
+        <div>
+            <h1 class="font-serif text-3xl font-bold tracking-wide text-black">Broodatelier Liam</h1>
+            <p class="text-xs tracking-[0.25em] uppercase text-black mt-0.5">AMBACHTELIJKE BAKKER — PRODUCTIEOVERZICHT</p>
+        </div>
+        <div class="text-right">
+            <p id="print-date-label" class="font-bold text-lg text-black">--</p>
+            <p class="text-xs text-neutral-600">Afgedrukt op <span id="print-timestamp">--</span></p>
+        </div>
+    </div>
+
+    <!-- HOOFDHEADER (Diep antraciet/matzwart in stijl van het logo) -->
+    <header class="bg-atelier-black text-white border-b border-atelier-lineDark sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <!-- Logo & Merknaam -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-full bg-black border border-atelier-lineDark flex items-center justify-center shrink-0">
+                        <!-- Minimalistisch SVG-lijntekenlogo: snee brood met sierlijke 'B' -->
+                        <svg viewBox="0 0 100 100" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Broodatelier Liam logo">
+                            <!-- Omtrek snee brood -->
+                            <path d="M26 42 C17 42 15 22 31 19 C43 16 57 16 69 19 C85 22 83 42 74 42 L74 78 C74 82 70 84 65 84 L35 84 C30 84 26 82 26 78 Z" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Sierlijke 'B' in het midden -->
+                            <path d="M47 26 L42 76" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                            <path d="M35 33 C43 22 65 24 62 39 C60 47 47 50 41 51 C56 50 66 55 62 68 C58 79 39 78 36 72 C33 66 43 60 66 56" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-serif text-2xl sm:text-[26px] font-semibold tracking-wide text-white leading-none">Broodatelier Liam</h1>
+                        <div class="flex items-center gap-2.5 mt-1">
+                            <p class="text-[10px] tracking-[0.26em] uppercase text-neutral-300 font-medium">AMBACHTELIJKE BAKKER</p>
+                            <span class="text-neutral-600">•</span>
+                            <p class="text-[11px] text-neutral-400 flex items-center gap-1.5">
+                                <span id="connection-dot" class="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-pulse"></span>
+                                <span id="connection-status">Verbinden...</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primaire actieknop -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-open-modal" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-atelier-black hover:bg-neutral-200 active:scale-[0.98] font-semibold text-sm px-5 py-2.5 rounded-xl transition-all cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span>Nieuwe bestelling</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigatie Tabs + Weekkiezer -->
+            <div class="mt-4 pt-3 border-t border-atelier-lineDark flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Tabs -->
+                <div class="inline-flex bg-atelier-charcoal p-1 rounded-xl border border-atelier-lineDark self-start">
+                    <button id="tab-planning" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        Weekplanning
+                    </button>
+                    <button id="tab-production" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
+                        Bakkerij / Productie
+                    </button>
+                </div>
+
+                <!-- Weeknavigatie -->
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 bg-atelier-charcoal px-2 py-1.5 rounded-xl border border-atelier-lineDark">
+                    <button id="btn-prev-week" class="px-2.5 py-1 rounded-lg hover:bg-atelier-lineDark text-neutral-300 hover:text-white transition-colors text-xs font-medium flex items-center gap-1 cursor-pointer" title="Vorige week">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Vorige week</span>
+                    </button>
+                    <button id="btn-current-week" class="px-2.5 py-1 text-xs font-semibold text-white bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 rounded-lg transition-colors cursor-pointer">
+                        Vandaag
+                    </button>
+                    <span id="week-label" class="text-xs sm:text-sm font-semibold text-white min-w-[175px] text-center px-2">
+                        --
+                    </span>
+                    <button id="btn-next-week" class="px-2.5 py-1 rounded-lg hover:bg-atelier-lineDark text-neutral-300 hover:text-white transition-colors text-xs font-medium flex items-center gap-1 cursor-pointer" title="Volgende week">
+                        <span class="hidden sm:inline">Volgende week</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- HOOFDINHOUD -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- KPI OVERZICHT -->
+        <section id="kpi-section" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white rounded-2xl p-4 border border-atelier-lineLight flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-atelier-muted uppercase tracking-wider">Totaal deze week</p>
+                    <p id="kpi-total" class="text-2xl sm:text-3xl font-bold text-atelier-black mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-atelier-black flex items-center justify-center">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-atelier-lineLight flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-atelier-muted uppercase tracking-wider">Te doen / Bezig</p>
+                    <p id="kpi-pending" class="text-2xl sm:text-3xl font-bold text-atelier-black mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-atelier-black flex items-center justify-center">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-atelier-lineLight flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-atelier-muted uppercase tracking-wider">Klaar / Opgehaald</p>
+                    <p id="kpi-done" class="text-2xl sm:text-3xl font-bold text-atelier-black mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-atelier-black text-white flex items-center justify-center">
+                    <i data-lucide="check" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-atelier-lineLight flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-atelier-muted uppercase tracking-wider">Aantal producten</p>
+                    <p id="kpi-items" class="text-2xl sm:text-3xl font-bold text-atelier-black mt-1">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-atelier-black flex items-center justify-center">
+                    <i data-lucide="wheat" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: WEEKPLANNING -->
+        <div id="view-planning" class="space-y-5">
+            <!-- Zoekbalk & Filters -->
+            <div class="bg-white p-3.5 rounded-2xl border border-atelier-lineLight flex flex-col md:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-atelier-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" placeholder="Zoek op klantnaam, product, opmerking of medewerker..."
+                        class="w-full pl-10 pr-4 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-atelier-black transition-all">
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                    <select id="filter-status" class="px-3.5 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/10 cursor-pointer">
+                        <option value="ALL">Alle statussen</option>
+                        <option value="Te doen">Te doen</option>
+                        <option value="In voorbereiding">In voorbereiding</option>
+                        <option value="Klaar">Klaar</option>
+                        <option value="Opgehaald">Opgehaald</option>
+                    </select>
+                    <select id="filter-payment" class="px-3.5 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/10 cursor-pointer">
+                        <option value="ALL">Alle betaalstatussen</option>
+                        <option value="Niet betaald">Niet betaald</option>
+                        <option value="Betaald">Betaald</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dagtabs (Maandag t/m Zondag) -->
+            <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto pb-2">
+                <!-- Dynamisch gevuld via JS -->
+            </div>
+
+            <!-- Overzicht Bestelkaarten -->
+            <div id="orders-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Dynamisch gevuld via JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 2: BAKKERIJ / PRODUCTIE -->
+        <div id="view-production" class="hidden space-y-5">
+            <div class="no-print bg-white p-5 rounded-2xl border border-atelier-lineLight flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-serif text-2xl font-bold text-atelier-black flex items-center gap-2">
+                        Bakkerij / Productieoverzicht
+                    </h2>
+                    <p class="text-sm text-atelier-muted mt-0.5">Automatische optelling van alle te bakken producten per dag.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <label for="prod-day-select" class="text-sm font-medium text-atelier-muted">Dag:</label>
+                        <select id="prod-day-select" class="px-4 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm font-semibold text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/10 cursor-pointer">
+                            <!-- Dynamisch gevuld via JS -->
+                        </select>
+                    </div>
+                    <button id="btn-print-production" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-atelier-black text-white hover:bg-neutral-800 text-sm font-semibold transition-colors cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Print overzicht</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Productieoverzicht Kaarten -->
+            <div id="production-container" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Dynamisch gevuld via JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODALE: NIEUWE / BEWERK BESTELLING -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-atelier-lineLight overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <!-- Header Modale -->
+            <div class="bg-atelier-black text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <h2 id="modal-title" class="font-serif text-2xl font-semibold tracking-wide flex items-center gap-2">
+                    Nieuwe bestelling
+                </h2>
+                <button id="btn-close-modal" class="p-2 rounded-full hover:bg-atelier-lineDark text-neutral-300 hover:text-white transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Formulier -->
+            <form id="order-form" class="p-6 overflow-y-auto space-y-5 flex-1">
+                <input type="hidden" id="order-id">
+
+                <!-- Klantgegevens -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Klantnaam *</label>
+                        <input type="text" id="input-client" required placeholder="Bijv. Mevrouw Peeters"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Telefoonnummer (optioneel)</label>
+                        <input type="tel" id="input-phone" placeholder="Bijv. 0470 12 34 56"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                    </div>
+                </div>
+
+                <!-- Datum, Tijd & Medewerker -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Afhaaldatum *</label>
+                        <input type="date" id="input-date" required
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Afhaaltijd *</label>
+                        <input type="time" id="input-time" required value="08:30"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Medewerker *</label>
+                        <input type="text" id="input-employee" required placeholder="Bijv. Sofie"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                    </div>
+                </div>
+
+                <!-- Productenlijst -->
+                <div class="bg-atelier-offwhite p-4 rounded-2xl border border-atelier-lineLight space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[11px] font-bold text-atelier-black uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                            Bestelde producten *
+                        </label>
+                        <button type="button" id="btn-add-item-row" class="text-xs font-semibold text-atelier-black bg-white border border-atelier-lineLight hover:border-atelier-black px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            Product toevoegen
+                        </button>
+                    </div>
+
+                    <!-- Snelle productknoppen (Klassiekers) -->
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <span class="text-[11px] text-atelier-muted self-center mr-1">Snel toevoegen:</span>
+                        <button type="button" data-quick="Wit brood" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Wit brood</button>
+                        <button type="button" data-quick="Bruin brood" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Bruin brood</button>
+                        <button type="button" data-quick="Zuurdesembrood" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Zuurdesembrood</button>
+                        <button type="button" data-quick="Stokbrood" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Stokbrood</button>
+                        <button type="button" data-quick="Croissant" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Croissant</button>
+                        <button type="button" data-quick="Chocoladekoek" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Chocoladekoek</button>
+                        <button type="button" data-quick="Pistolets" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Pistolets</button>
+                        <button type="button" data-quick="Rozijnenbrood" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Rozijnenbrood</button>
+                        <button type="button" data-quick="Appeltaart" class="quick-add-btn text-xs bg-white border border-atelier-lineLight hover:bg-atelier-black hover:text-white hover:border-atelier-black text-atelier-black px-2.5 py-1 rounded-lg transition-colors cursor-pointer">Appeltaart</button>
+                    </div>
+
+                    <div id="items-rows-container" class="space-y-2 pt-2">
+                        <!-- Rijen via JS -->
+                    </div>
+                </div>
+
+                <!-- Statussen -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Betaalstatus</label>
+                        <select id="input-payment" class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 cursor-pointer">
+                            <option value="Niet betaald">Nog te betalen</option>
+                            <option value="Betaald">Betaald</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Status</label>
+                        <select id="input-status" class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 cursor-pointer">
+                            <option value="Te doen">Te doen</option>
+                            <option value="In voorbereiding">In voorbereiding</option>
+                            <option value="Klaar">Klaar</option>
+                            <option value="Opgehaald">Opgehaald</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Actieknoppen Footer -->
+                <div class="pt-4 border-t border-atelier-lineLight flex items-center justify-end gap-3">
+                    <button type="button" id="btn-cancel-modal" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-atelier-muted hover:text-atelier-black hover:bg-atelier-offwhite transition-colors cursor-pointer">
+                        Annuleren
+                    </button>
+                    <button type="submit" id="btn-save-order" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-atelier-black hover:bg-neutral-800 transition-all flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Bestelling opslaan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- BEVESTIGINGSMODALE VERWIJDEREN -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-atelier-lineLight p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-neutral-100 text-atelier-black flex items-center justify-center mx-auto">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="font-serif text-xl font-bold text-atelier-black">Bestelling verwijderen?</h3>
+                <p id="delete-modal-text" class="text-sm text-atelier-muted mt-1">Deze actie kan niet ongedaan worden gemaakt.</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button id="btn-cancel-delete" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-atelier-black bg-atelier-offwhite hover:bg-neutral-200 transition-colors cursor-pointer">
+                    Annuleren
+                </button>
+                <button id="btn-confirm-delete" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-atelier-black hover:bg-neutral-800 transition-colors cursor-pointer">
+                    Verwijderen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST MELDING -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-atelier-black text-white border border-atelier-lineDark px-4 py-3 rounded-xl shadow-2xl text-sm font-medium transition-all">
+        <i data-lucide="check" class="w-4 h-4 text-white"></i>
+        <span id="toast-message">Opgeslagen</span>
+    </div>
+
+    <!-- FIREBASE & APPLICATIELOGICA -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase configuratie
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'broodatelier-liam-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let ordersColRef = null;
+
+        // Globale status
+        let allOrders = [];
+        let activeTab = 'planning';
+        let currentWeekStart = getMonday(new Date());
+        let selectedDayFilter = 'ALL';
+        let orderToDeleteId = null;
+
+        // Nederlandse dag- en maandnamen
+        const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+        const MONTHS_NL = ['jan.', 'feb.', 'mrt.', 'apr.', 'mei', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
+
+        // Datumhelpers
+        function getMonday(d) {
+            const date = new Date(d);
+            const day = date.getDay();
+            const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+            date.setDate(diff);
+            date.setHours(0, 0, 0, 0);
+            return date;
+        }
+
+        function getWeekNumber(d) {
+            const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+            const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+            return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function formatDateISO(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getWeekDates(monday) {
+            const dates = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                dates.push(d);
+            }
+            return dates;
+        }
+
+        function formatShortDate(d) {
+            return `${d.getDate()} ${MONTHS_NL[d.getMonth()]}`;
+        }
+
+        function getDayNameFromISO(isoStr) {
+            if (!isoStr) return '';
+            const [y, m, d] = isoStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return `${DAYS_NL[date.getDay()]} ${date.getDate()} ${MONTHS_NL[date.getMonth()]}`;
+        }
+
+        // Melding tonen
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        // Firebase initialiseren
+        async function initFirebase() {
+            const dot = document.getElementById('connection-dot');
+            const statusText = document.getElementById('connection-status');
+
+            if (!firebaseConfig) {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-white';
+                statusText.textContent = 'Lokale modus';
+                renderAll();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                statusText.textContent = 'Live gesynchroniseerd';
+
+                ordersColRef = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+
+                onSnapshot(ordersColRef, (snapshot) => {
+                    allOrders = [];
+                    snapshot.forEach((docSnap) => {
+                        allOrders.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    renderAll();
+                }, (error) => {
+                    console.error("Firestore fout:", error);
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+                    statusText.textContent = 'Synchronisatiefout';
+                });
+
+            } catch (err) {
+                console.error("Firebase init fout:", err);
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+                statusText.textContent = 'Offline';
+                renderAll();
+            }
+        }
+
+        // --- RENDER FUNCTIES ---
+
+        function renderAll() {
+            renderWeekHeader();
+            renderKPIs();
+            renderDayTabs();
+            renderOrders();
+            renderProductionSelect();
+            renderProduction();
+            lucide.createIcons();
+        }
+
+        function getCurrentWeekOrders() {
+            const weekDates = getWeekDates(currentWeekStart);
+            const startISO = formatDateISO(weekDates[0]);
+            const endISO = formatDateISO(weekDates[6]);
+            return allOrders.filter(o => o.pickupDate >= startISO && o.pickupDate <= endISO);
+        }
+
+        function renderWeekHeader() {
+            const weekDates = getWeekDates(currentWeekStart);
+            const weekNum = getWeekNumber(weekDates[0]);
+            document.getElementById('week-label').textContent = `Week ${weekNum} • ${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}`;
+        }
+
+        function renderKPIs() {
+            const weekOrders = getCurrentWeekOrders();
+            const total = weekOrders.length;
+            const pending = weekOrders.filter(o => o.status === 'Te doen' || o.status === 'In voorbereiding').length;
+            const done = weekOrders.filter(o => o.status === 'Klaar' || o.status === 'Opgehaald').length;
+            const totalItems = weekOrders.reduce((acc, o) => {
+                const itemsSum = (o.items || []).reduce((s, it) => s + (parseInt(it.qty) || 0), 0);
+                return acc + itemsSum;
+            }, 0);
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-pending').textContent = pending;
+            document.getElementById('kpi-done').textContent = done;
+            document.getElementById('kpi-items').textContent = totalItems;
+        }
+
+        function renderDayTabs() {
+            const container = document.getElementById('day-tabs');
+            const weekDates = getWeekDates(currentWeekStart);
+            const weekOrders = getCurrentWeekOrders();
+            const todayISO = formatDateISO(new Date());
+
+            let html = `
+                <button onclick="window.selectDay('ALL')" class="shrink-0 px-4 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer flex items-center gap-2 ${
+                    selectedDayFilter === 'ALL'
+                        ? 'bg-atelier-black text-white border-atelier-black'
+                        : 'bg-white text-atelier-black border-atelier-lineLight hover:border-atelier-black'
+                }">
+                    <span>Hele week</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded-full ${selectedDayFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-atelier-offwhite text-atelier-black'}">${weekOrders.length}</span>
+                </button>
+            `;
+
+            weekDates.forEach(date => {
+                const iso = formatDateISO(date);
+                const count = weekOrders.filter(o => o.pickupDate === iso).length;
+                const isSelected = selectedDayFilter === iso;
+                const isToday = iso === todayISO;
+                const dayShort = DAYS_NL[date.getDay()].slice(0, 2);
+
+                html += `
+                    <button onclick="window.selectDay('${iso}')" class="shrink-0 px-3.5 py-2 rounded-xl text-sm border transition-all cursor-pointer flex items-center gap-2 ${
+                        isSelected
+                            ? 'bg-atelier-black text-white border-atelier-black font-semibold'
+                            : isToday
+                                ? 'bg-white text-atelier-black border-atelier-black font-semibold'
+                                : 'bg-white text-neutral-700 border-atelier-lineLight hover:border-neutral-400 font-medium'
+                    }">
+                        <span>${dayShort} ${date.getDate()}</span>
+                        <span class="text-xs px-1.5 py-0.5 rounded-full ${
+                            isSelected ? 'bg-white/20 text-white' : count > 0 ? 'bg-atelier-black text-white' : 'bg-atelier-offwhite text-neutral-500'
+                        }">${count}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'Te doen': return 'bg-white text-atelier-black border-neutral-300';
+                case 'In voorbereiding': return 'bg-neutral-200 text-atelier-black border-neutral-400';
+                case 'Klaar': return 'bg-atelier-black text-white border-atelier-black';
+                case 'Opgehaald': return 'bg-neutral-100 text-neutral-500 border-neutral-200';
+                default: return 'bg-white text-atelier-black border-neutral-300';
+            }
+        }
+
+        function getNextStatus(current) {
+            const flow = ['Te doen', 'In voorbereiding', 'Klaar', 'Opgehaald'];
+            const idx = flow.indexOf(current);
+            return flow[(idx + 1) % flow.length];
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('orders-container');
+            const search = document.getElementById('search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const paymentFilter = document.getElementById('filter-payment').value;
+
+            let filtered = getCurrentWeekOrders();
+
+            if (selectedDayFilter !== 'ALL') {
+                filtered = filtered.filter(o => o.pickupDate === selectedDayFilter);
+            }
+            if (statusFilter !== 'ALL') {
+                filtered = filtered.filter(o => o.status === statusFilter);
+            }
+            if (paymentFilter !== 'ALL') {
+                filtered = filtered.filter(o => o.paymentStatus === paymentFilter);
+            }
+            if (search) {
+                filtered = filtered.filter(o => {
+                    const itemsText = (o.items || []).map(i => `${i.name} ${i.notes || ''}`).join(' ').toLowerCase();
+                    return (
+                        (o.clientName || '').toLowerCase().includes(search) ||
+                        (o.employeeName || '').toLowerCase().includes(search) ||
+                        (o.phone || '').toLowerCase().includes(search) ||
+                        itemsText.includes(search)
+                    );
+                });
+            }
+
+            filtered.sort((a, b) => {
+                if (a.pickupDate !== b.pickupDate) return a.pickupDate.localeCompare(b.pickupDate);
+                return (a.pickupTime || '').localeCompare(b.pickupTime || '');
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-neutral-300 p-12 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-atelier-offwhite text-atelier-muted flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-atelier-black">Geen bestellingen gevonden</h3>
+                        <p class="text-sm text-atelier-muted mt-1">Voeg een nieuwe bestelling toe of pas uw filters aan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(order => {
+                const isDone = order.status === 'Opgehaald';
+                const isPaid = order.paymentStatus === 'Betaald';
+                const nextStatus = getNextStatus(order.status);
+
+                const itemsHtml = (order.items || []).map(item => `
+                    <li class="flex items-start gap-2.5 text-sm py-1.5 border-b border-neutral-100 last:border-0">
+                        <span class="font-bold text-white bg-atelier-black px-2 py-0.5 rounded-md text-xs shrink-0">${item.qty}×</span>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium text-atelier-black leading-snug">${escapeHtml(item.name)}</p>
+                            ${item.notes ? `<p class="text-xs text-neutral-600 italic mt-0.5">Opmerking: ${escapeHtml(item.notes)}</p>` : ''}
+                        </div>
+                    </li>
+                `).join('');
+
+                return `
+                    <article class="bg-white rounded-2xl border border-atelier-lineLight hover:border-neutral-400 transition-all flex flex-col overflow-hidden ${isDone ? 'opacity-65' : ''}">
+                        <!-- Koptekst kaart -->
+                        <div class="px-4 py-3.5 bg-atelier-offwhite border-b border-atelier-lineLight flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="font-serif font-bold text-xl text-atelier-black truncate leading-tight">${escapeHtml(order.clientName)}</h3>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-atelier-muted mt-1">
+                                    <span class="inline-flex items-center gap-1 font-semibold text-atelier-black">
+                                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                        ${getDayNameFromISO(order.pickupDate)} om ${escapeHtml(order.pickupTime || '--:--')}
+                                    </span>
+                                    ${order.phone ? `
+                                        <span class="inline-flex items-center gap-1">
+                                            <i data-lucide="phone" class="w-3 h-3"></i>
+                                            ${escapeHtml(order.phone)}
+                                        </span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <button onclick="window.togglePayment('${order.id}', '${order.paymentStatus}')" title="Klik om betaalstatus te wijzigen"
+                                class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 transition-colors cursor-pointer ${
+                                    isPaid
+                                        ? 'bg-atelier-black text-white border-atelier-black'
+                                        : 'bg-white text-atelier-black border-neutral-300 hover:border-atelier-black'
+                                }">
+                                ${isPaid ? 'Betaald' : 'Niet betaald'}
+                            </button>
+                        </div>
+
+                        <!-- Producten -->
+                        <div class="p-4 flex-1">
+                            <ul>${itemsHtml}</ul>
+                        </div>
+
+                        <!-- Voettekst kaart -->
+                        <div class="px-4 py-3 bg-atelier-offwhite/60 border-t border-atelier-lineLight flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 text-xs text-atelier-muted">
+                                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                <span>Door <strong class="text-atelier-black">${escapeHtml(order.employeeName || 'Team')}</strong></span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="window.cycleStatus('${order.id}', '${order.status}')" title="Naar: ${nextStatus}"
+                                    class="text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 hover:opacity-85 ${getStatusBadgeClass(order.status)}">
+                                    <span>${escapeHtml(order.status || 'Te doen')}</span>
+                                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                                </button>
+                                <button onclick="window.editOrder('${order.id}')" title="Bewerken"
+                                    class="p-1.5 rounded-lg text-neutral-500 hover:text-atelier-black hover:bg-neutral-200 transition-colors cursor-pointer">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="window.askDeleteOrder('${order.id}', '${escapeHtml(order.clientName).replace(/'/g, "\\'")}')" title="Verwijderen"
+                                    class="p-1.5 rounded-lg text-neutral-500 hover:text-atelier-black hover:bg-neutral-200 transition-colors cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderProductionSelect() {
+            const select = document.getElementById('prod-day-select');
+            const prevVal = select.value;
+            const weekDates = getWeekDates(currentWeekStart);
+            const weekISOs = weekDates.map(d => formatDateISO(d));
+
+            select.innerHTML = weekDates.map(d => {
+                const iso = formatDateISO(d);
+                return `<option value="${iso}">${DAYS_NL[d.getDay()]} ${formatShortDate(d)}</option>`;
+            }).join('');
+
+            if (weekISOs.includes(prevVal)) {
+                select.value = prevVal;
+            } else {
+                const todayISO = formatDateISO(new Date());
+                select.value = weekISOs.includes(todayISO) ? todayISO : weekISOs[0];
+            }
+        }
+
+        function renderProduction() {
+            const container = document.getElementById('production-container');
+            const selectedDate = document.getElementById('prod-day-select').value;
+            const dayOrders = allOrders.filter(o => o.pickupDate === selectedDate && o.status !== 'Opgehaald');
+
+            document.getElementById('print-date-label').textContent = getDayNameFromISO(selectedDate);
+            const now = new Date();
+            document.getElementById('print-timestamp').textContent = `${now.toLocaleDateString('nl-BE')} ${now.toLocaleTimeString('nl-BE', {hour: '2-digit', minute:'2-digit'})}`;
+
+            if (dayOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-neutral-300 p-12 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-atelier-offwhite text-atelier-muted flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="chef-hat" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-atelier-black">Geen productie voor deze dag</h3>
+                        <p class="text-sm text-atelier-muted mt-1">Er staan geen openstaande bestellingen op ${getDayNameFromISO(selectedDate)}.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const totalsMap = {};
+            const notesList = [];
+
+            dayOrders.forEach(order => {
+                (order.items || []).forEach(item => {
+                    const key = (item.name || '').trim().toLowerCase();
+                    if (!key) return;
+                    if (!totalsMap[key]) {
+                        totalsMap[key] = { name: item.name.trim(), qty: 0, orderCount: 0 };
+                    }
+                    totalsMap[key].qty += (parseInt(item.qty) || 0);
+                    totalsMap[key].orderCount += 1;
+
+                    if (item.notes && item.notes.trim()) {
+                        notesList.push({
+                            client: order.clientName,
+                            time: order.pickupTime,
+                            product: `${item.qty}× ${item.name}`,
+                            note: item.notes.trim()
+                        });
+                    }
+                });
+            });
+
+            const sortedTotals = Object.values(totalsMap).sort((a, b) => b.qty - a.qty);
+
+            const totalsHtml = sortedTotals.map(p => `
+                <div class="flex items-center justify-between py-3 border-b border-neutral-200 last:border-0">
+                    <div>
+                        <p class="font-semibold text-atelier-black text-base">${escapeHtml(p.name)}</p>
+                        <p class="text-xs text-atelier-muted">Over ${p.orderCount} bestelling${p.orderCount > 1 ? 'en' : ''}</p>
+                    </div>
+                    <span class="text-xl font-bold text-white bg-atelier-black px-3.5 py-1 rounded-xl min-w-[3.2rem] text-center">
+                        ${p.qty}
+                    </span>
+                </div>
+            `).join('');
+
+            const notesHtml = notesList.length > 0 ? notesList.map(n => `
+                <div class="bg-atelier-offwhite border border-atelier-lineLight rounded-xl p-3 text-sm">
+                    <div class="flex items-center justify-between text-xs text-atelier-muted mb-1">
+                        <span class="font-bold text-atelier-black">${escapeHtml(n.client)}</span>
+                        <span>${escapeHtml(n.time)}</span>
+                    </div>
+                    <p class="font-semibold text-atelier-black">${escapeHtml(n.product)}</p>
+                    <p class="text-neutral-700 italic text-xs mt-0.5">“${escapeHtml(n.note)}”</p>
+                </div>
+            `).join('') : `<p class="text-sm text-atelier-muted italic">Geen speciale opmerkingen voor deze dag.</p>`;
+
+            container.innerHTML = `
+                <div class="print-card lg:col-span-2 bg-white rounded-2xl border border-atelier-lineLight p-5">
+                    <h3 class="font-serif text-xl font-bold text-atelier-black mb-4 flex items-center justify-between border-b border-atelier-lineLight pb-3">
+                        <span>Totaal te bakken</span>
+                        <span class="text-xs font-sans font-semibold bg-atelier-offwhite border border-atelier-lineLight text-atelier-black px-3 py-1 rounded-full">${dayOrders.length} bestelling${dayOrders.length > 1 ? 'en' : ''}</span>
+                    </h3>
+                    <div>${totalsHtml}</div>
+                </div>
+
+                <div class="print-card bg-white rounded-2xl border border-atelier-lineLight p-5">
+                    <h3 class="font-serif text-xl font-bold text-atelier-black mb-4 border-b border-atelier-lineLight pb-3 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                        Speciale opmerkingen
+                    </h3>
+                    <div class="space-y-2.5">${notesHtml}</div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- FORMULIER & MODALE ---
+
+        function addItemRow(name = '', qty = 1, notes = '') {
+            const container = document.getElementById('items-rows-container');
+            const row = document.createElement('div');
+            row.className = 'item-row grid grid-cols-12 gap-2 items-start bg-white p-2.5 rounded-xl border border-atelier-lineLight';
+            row.innerHTML = `
+                <div class="col-span-3 sm:col-span-2">
+                    <input type="number" min="1" value="${qty}" required placeholder="Aantal"
+                        class="item-qty w-full px-2.5 py-2 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-sm font-bold text-center text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15">
+                </div>
+                <div class="col-span-7 sm:col-span-5">
+                    <input type="text" value="${escapeHtml(name)}" required placeholder="Product (bijv. Wit brood)"
+                        class="item-name w-full px-3 py-2 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15">
+                </div>
+                <div class="col-span-10 sm:col-span-4">
+                    <input type="text" value="${escapeHtml(notes)}" placeholder="Opmerking (bijv. gesneden)"
+                        class="item-notes w-full px-3 py-2 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15">
+                </div>
+                <div class="col-span-2 sm:col-span-1 flex justify-end">
+                    <button type="button" class="btn-remove-row p-2 text-neutral-400 hover:text-atelier-black rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer" title="Verwijderen">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+            row.querySelector('.btn-remove-row').addEventListener('click', () => {
+                if (container.querySelectorAll('.item-row').length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelector('.item-name').value = '';
+                    row.querySelector('.item-notes').value = '';
+                    row.querySelector('.item-qty').value = 1;
+                }
+            });
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function openModal(order = null) {
+            const modal = document.getElementById('order-modal');
+            const title = document.getElementById('modal-title');
+            const rowsContainer = document.getElementById('items-rows-container');
+            rowsContainer.innerHTML = '';
+
+            if (order) {
+                title.textContent = 'Bestelling bewerken';
+                document.getElementById('order-id').value = order.id;
+                document.getElementById('input-client').value = order.clientName || '';
+                document.getElementById('input-phone').value = order.phone || '';
+                document.getElementById('input-date').value = order.pickupDate || formatDateISO(new Date());
+                document.getElementById('input-time').value = order.pickupTime || '08:30';
+                document.getElementById('input-employee').value = order.employeeName || '';
+                document.getElementById('input-payment').value = order.paymentStatus || 'Niet betaald';
+                document.getElementById('input-status').value = order.status || 'Te doen';
+
+                (order.items || []).forEach(it => addItemRow(it.name, it.qty, it.notes || ''));
+            } else {
+                title.textContent = 'Nieuwe bestelling';
+                document.getElementById('order-id').value = '';
+                document.getElementById('order-form').reset();
+                document.getElementById('input-date').value = selectedDayFilter !== 'ALL' ? selectedDayFilter : formatDateISO(new Date());
+                document.getElementById('input-time').value = '08:30';
+                addItemRow();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('order-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Globale acties
+        window.selectDay = (iso) => {
+            selectedDayFilter = iso;
+            renderDayTabs();
+            renderOrders();
+            lucide.createIcons();
+        };
+
+        window.cycleStatus = async (id, currentStatus) => {
+            const newStatus = getNextStatus(currentStatus);
+            if (ordersColRef && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), { status: newStatus });
+                    showToast(`Status: ${newStatus}`);
+                } catch (e) {
+                    console.error(e);
+                    showToast("Fout bij bijwerken");
+                }
+            } else {
+                const target = allOrders.find(o => o.id === id);
+                if (target) {
+                    target.status = newStatus;
+                    renderAll();
+                    showToast(`Status: ${newStatus}`);
+                }
+            }
+        };
+
+        window.togglePayment = async (id, currentPayment) => {
+            const newPayment = currentPayment === 'Betaald' ? 'Niet betaald' : 'Betaald';
+            if (ordersColRef && db) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), { paymentStatus: newPayment });
+                    showToast(`Betaalstatus: ${newPayment}`);
+                } catch (e) {
+                    console.error(e);
+                    showToast("Fout bij bijwerken");
+                }
+            } else {
+                const target = allOrders.find(o => o.id === id);
+                if (target) {
+                    target.paymentStatus = newPayment;
+                    renderAll();
+                    showToast(`Betaalstatus: ${newPayment}`);
+                }
+            }
+        };
+
+        window.editOrder = (id) => {
+            const order = allOrders.find(o => o.id === id);
+            if (order) openModal(order);
+        };
+
+        window.askDeleteOrder = (id, clientName) => {
+            orderToDeleteId = id;
+            document.getElementById('delete-modal-text').textContent = `Weet u zeker dat u de bestelling van ${clientName} wilt verwijderen?`;
+            const dm = document.getElementById('delete-modal');
+            dm.classList.remove('hidden');
+            dm.classList.add('flex');
+        };
+
+        // --- EVENT LISTENERS ---
+
+        document.getElementById('btn-open-modal').addEventListener('click', () => openModal());
+        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+        document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+        document.getElementById('btn-add-item-row').addEventListener('click', () => addItemRow());
+        document.getElementById('btn-print-production').addEventListener('click', () => window.print());
+
+        document.querySelectorAll('.quick-add-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const prod = btn.getAttribute('data-quick');
+                const container = document.getElementById('items-rows-container');
+                const emptyInput = Array.from(container.querySelectorAll('.item-name')).find(i => !i.value.trim());
+                if (emptyInput) {
+                    emptyInput.value = prod;
+                } else {
+                    addItemRow(prod, 1, '');
+                }
+            });
+        });
+
+        document.getElementById('order-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('order-id').value;
+
+            const items = [];
+            document.querySelectorAll('#items-rows-container .item-row').forEach(row => {
+                const name = row.querySelector('.item-name').value.trim();
+                const qty = parseInt(row.querySelector('.item-qty').value) || 1;
+                const notes = row.querySelector('.item-notes').value.trim();
+                if (name) items.push({ name, qty, notes });
+            });
+
+            if (items.length === 0) {
+                showToast("Voeg minstens één product toe");
+                return;
+            }
+
+            const payload = {
+                clientName: document.getElementById('input-client').value.trim(),
+                phone: document.getElementById('input-phone').value.trim(),
+                pickupDate: document.getElementById('input-date').value,
+                pickupTime: document.getElementById('input-time').value,
+                employeeName: document.getElementById('input-employee').value.trim(),
+                paymentStatus: document.getElementById('input-payment').value,
+                status: document.getElementById('input-status').value,
+                items,
+                updatedAt: new Date().toISOString()
+            };
+
+            if (ordersColRef && db) {
+                try {
+                    if (id) {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), payload);
+                        showToast("Bestelling bijgewerkt");
+                    } else {
+                        payload.createdAt = new Date().toISOString();
+                        await addDoc(ordersColRef, payload);
+                        showToast("Bestelling opgeslagen");
+                    }
+                    closeModal();
+                } catch (err) {
+                    console.error(err);
+                    showToast("Fout bij opslaan");
+                }
+            } else {
+                if (id) {
+                    const idx = allOrders.findIndex(o => o.id === id);
+                    if (idx !== -1) allOrders[idx] = { id, ...payload };
+                    showToast("Bestelling bijgewerkt");
+                } else {
+                    allOrders.push({ id: 'local-' + Date.now(), ...payload });
+                    showToast("Bestelling opgeslagen");
+                }
+                closeModal();
+                renderAll();
+            }
+        });
+
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+            orderToDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+            document.getElementById('delete-modal').classList.remove('flex');
+        });
+
+        document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
+            if (!orderToDeleteId) return;
+            if (ordersColRef && db) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderToDeleteId));
+                    showToast("Bestelling verwijderd");
+                } catch (e) {
+                    console.error(e);
+                    showToast("Fout bij verwijderen");
+                }
+            } else {
+                allOrders = allOrders.filter(o => o.id !== orderToDeleteId);
+                renderAll();
+                showToast("Bestelling verwijderd");
+            }
+            orderToDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+            document.getElementById('delete-modal').classList.remove('flex');
+        });
+
+        // Weeknavigatie
+        document.getElementById('btn-prev-week').addEventListener('click', () => {
+            currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+            selectedDayFilter = 'ALL';
+            renderAll();
+        });
+        document.getElementById('btn-next-week').addEventListener('click', () => {
+            currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+            selectedDayFilter = 'ALL';
+            renderAll();
+        });
+        document.getElementById('btn-current-week').addEventListener('click', () => {
+            currentWeekStart = getMonday(new Date());
+            selectedDayFilter = 'ALL';
+            renderAll();
+        });
+
+        // Filters
+        document.getElementById('search-input').addEventListener('input', () => {
+            renderOrders();
+            lucide.createIcons();
+        });
+        document.getElementById('filter-status').addEventListener('change', () => {
+            renderOrders();
+            lucide.createIcons();
+        });
+        document.getElementById('filter-payment').addEventListener('change', () => {
+            renderOrders();
+            lucide.createIcons();
+        });
+
+        // Tabs
+        const tabPlanning = document.getElementById('tab-planning');
+        const tabProduction = document.getElementById('tab-production');
+        const viewPlanning = document.getElementById('view-planning');
+        const viewProduction = document.getElementById('view-production');
+
+        tabPlanning.addEventListener('click', () => {
+            activeTab = 'planning';
+            tabPlanning.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
+            tabProduction.className = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
+            viewPlanning.classList.remove('hidden');
+            viewProduction.classList.add('hidden');
+        });
+
+        tabProduction.addEventListener('click', () => {
+            activeTab = 'production';
+            tabProduction.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
+            tabPlanning.className = 'px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
+            viewProduction.classList.remove('hidden');
+            viewPlanning.classList.add('hidden');
+            renderProduction();
+            lucide.createIcons();
+        });
+
+        document.getElementById('prod-day-select').addEventListener('change', () => {
+            renderProduction();
+            lucide.createIcons();
+        });
+
+        // Start
+        initFirebase();
+    </script>
+</body>
+</html>
