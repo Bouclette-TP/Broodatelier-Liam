@@ -204,6 +204,10 @@
                         <i data-lucide="chef-hat" class="w-4 h-4"></i>
                         Bakkerij / Productie
                     </button>
+                    <button id="tab-schedule" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="clock-3" class="w-4 h-4"></i>
+                        Werkplanning
+                    </button>
                     <button id="tab-team" class="hidden px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white items-center gap-2 cursor-pointer">
                         <i data-lucide="users" class="w-4 h-4"></i>
                         Team & Rechten
@@ -420,6 +424,39 @@
             </div>
         </div>
 
+        <!-- VIEW 4: WERKPLANNING & BESCHIKBAARHEDEN -->
+        <div id="view-schedule" class="hidden space-y-6">
+            <!-- Eigen beschikbaarheid doorgeven -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-atelier-lineLight">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-atelier-black">Mijn beschikbaarheid doorgeven</h2>
+                        <p class="text-sm text-atelier-muted">Geef voor elke dag van de geselecteerde week aan wanneer u kunt werken.</p>
+                    </div>
+                    <span id="my-avail-week-badge" class="text-xs font-semibold bg-atelier-offwhite border border-atelier-lineLight text-atelier-black px-3 py-1 rounded-full self-start sm:self-center">Week --</span>
+                </div>
+                <div id="my-availability-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+                    <!-- Dynamisch gevuld via JS -->
+                </div>
+            </div>
+
+            <!-- Weekplanning van het team (Liam maakt / wijzigt shifts, team bekijkt) -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-atelier-lineLight">
+                    <div>
+                        <h2 class="font-serif text-2xl font-bold text-atelier-black">Weekplanning & Shifts</h2>
+                        <p id="schedule-subtitle" class="text-sm text-atelier-muted">Overzicht van de ingeplande shifts per medewerker op basis van hun beschikbaarheid.</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="schedule-table" class="w-full min-w-[780px] text-left border-collapse">
+                        <thead id="schedule-thead"></thead>
+                        <tbody id="schedule-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <!-- MODALE: NIEUWE / BEWERK BESTELLING -->
@@ -467,8 +504,9 @@
                     </div>
                     <div>
                         <label class="block text-[11px] font-semibold text-atelier-muted uppercase tracking-wider mb-1.5">Medewerker *</label>
-                        <input type="text" id="input-employee" required placeholder="Bijv. Sofie"
-                            class="w-full px-3.5 py-2.5 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 focus:border-atelier-black">
+                        <input type="text" id="input-employee" required readonly placeholder="Automatisch ingevuld"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-neutral-200/70 border border-atelier-lineLight text-sm font-semibold text-atelier-black cursor-not-allowed focus:outline-none"
+                            title="Wordt automatisch ingevuld met uw accountnaam">
                     </div>
                 </div>
 
@@ -571,6 +609,8 @@
         const STORAGE_USERS_KEY = 'broodatelier_liam_users_v1';
         const STORAGE_ORDERS_KEY = 'broodatelier_liam_orders_v1';
         const STORAGE_SESSION_KEY = 'broodatelier_liam_session_v1';
+        const STORAGE_AVAIL_KEY = 'broodatelier_liam_availability_v1';
+        const STORAGE_SCHEDULE_KEY = 'broodatelier_liam_schedule_v1';
 
         const DEFAULT_PERMS_LABELS = [
             { key: 'createOrders', label: 'Bestellingen toevoegen' },
@@ -580,11 +620,39 @@
             { key: 'manageUsers', label: 'Team & rechten beheren' }
         ];
 
+        function loadUsers() {
+            try {
+                const raw = localStorage.getItem(STORAGE_USERS_KEY);
+                users = raw ? JSON.parse(raw) : [];
+            } catch {
+                users = [];
+            }
+            if (!users.some(u => u.username.toLowerCase() === 'liam')) {
+                users.unshift({
+                    id: 'user-liam-main',
+                    username: 'Liam',
+                    role: 'Hoofdbeheerder',
+                    passwordHash: null,
+                    mustSetPassword: true,
+                    isMainAdmin: true,
+                    permissions: {
+                        createOrders: true,
+                        editOrders: true,
+                        deleteOrders: true,
+                        viewProduction: true,
+                        manageUsers: true
+                    }
+                });
+                saveUsers();
+            }
+        }
         // Globale status
         let users = [];
         let activeSessionUser = null;
         let pendingSetupUser = null;
         let allOrders = [];
+        let availabilityMap = {}; // { [isoDate]: { [userId]: 'available'|'morning'|'afternoon'|'unavailable' } }
+        let scheduleMap = {};     // { [isoDate]: { [userId]: '06:00-14:00' } }
         let activeTab = 'planning';
         let currentWeekStart = getMonday(new Date());
         let selectedDayFilter = 'ALL';
@@ -618,42 +686,29 @@
             localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(allOrders));
         }
 
-        function loadUsers() {
+        function saveAvailability() {
+            localStorage.setItem(STORAGE_AVAIL_KEY, JSON.stringify(availabilityMap));
+        }
+
+        function loadAvailability() {
             try {
-                const raw = localStorage.getItem(STORAGE_USERS_KEY);
-                users = raw ? JSON.parse(raw) : [];
+                const raw = localStorage.getItem(STORAGE_AVAIL_KEY);
+                availabilityMap = raw ? JSON.parse(raw) : {};
             } catch {
-                users = [];
+                availabilityMap = {};
             }
-            // Zorg ervoor dat het hoofdaccount 'Liam' altijd bestaat
-            let liam = users.find(u => u.username.toLowerCase() === 'liam');
-            if (!liam) {
-                liam = {
-                    id: 'user-liam-admin',
-                    username: 'Liam',
-                    role: 'Hoofdbeheerder / Eigenaar',
-                    passwordHash: null,
-                    mustSetPassword: true,
-                    isMainAdmin: true,
-                    permissions: {
-                        createOrders: true,
-                        editOrders: true,
-                        deleteOrders: true,
-                        viewProduction: true,
-                        manageUsers: true
-                    }
-                };
-                users.unshift(liam);
-                saveUsers();
-            } else {
-                liam.isMainAdmin = true;
-                liam.permissions = {
-                    createOrders: true,
-                    editOrders: true,
-                    deleteOrders: true,
-                    viewProduction: true,
-                    manageUsers: true
-                };
+        }
+
+        function saveSchedule() {
+            localStorage.setItem(STORAGE_SCHEDULE_KEY, JSON.stringify(scheduleMap));
+        }
+
+        function loadSchedule() {
+            try {
+                const raw = localStorage.getItem(STORAGE_SCHEDULE_KEY);
+                scheduleMap = raw ? JSON.parse(raw) : {};
+            } catch {
+                scheduleMap = {};
             }
         }
 
@@ -872,6 +927,7 @@
             renderOrders();
             renderProductionSelect();
             renderProduction();
+            renderSchedule();
             renderTeamList();
             lucide.createIcons();
         }
@@ -1259,6 +1315,135 @@
             }).join('');
         }
 
+        function getAvailLabel(status) {
+            switch (status) {
+                case 'available': return { text: 'Beschikbaar', cls: 'bg-atelier-black text-white border-atelier-black' };
+                case 'morning': return { text: 'Voormiddag', cls: 'bg-neutral-200 text-atelier-black border-neutral-400' };
+                case 'afternoon': return { text: 'Namiddag', cls: 'bg-neutral-200 text-atelier-black border-neutral-400' };
+                case 'unavailable': return { text: 'Niet beschikbaar', cls: 'bg-white text-neutral-400 border-neutral-200 line-through' };
+                default: return { text: 'Niet ingevuld', cls: 'bg-atelier-offwhite text-neutral-400 border-dashed border-neutral-300' };
+            }
+        }
+
+        function renderSchedule() {
+            const myGrid = document.getElementById('my-availability-grid');
+            const weekBadge = document.getElementById('my-avail-week-badge');
+            const thead = document.getElementById('schedule-thead');
+            const tbody = document.getElementById('schedule-tbody');
+            const subtitle = document.getElementById('schedule-subtitle');
+            if (!myGrid || !thead || !tbody || !activeSessionUser) return;
+
+            const weekDates = getWeekDates(currentWeekStart);
+            const weekNum = getWeekNumber(weekDates[0]);
+            if (weekBadge) weekBadge.textContent = `Week ${weekNum} • ${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}`;
+
+            const canManage = hasPermission('manageUsers');
+            if (subtitle) {
+                subtitle.textContent = canManage
+                    ? 'Bekijk de beschikbaarheden en vul direct de uren/shifts per medewerker in.'
+                    : 'Overzicht van de ingeplande shifts per medewerker (enkel aanpasbaar door Liam).';
+            }
+
+            // 1. Eigen beschikbaarheid voor de geselecteerde week
+            myGrid.innerHTML = weekDates.map(d => {
+                const iso = formatDateISO(d);
+                const dayShort = DAYS_NL[d.getDay()].slice(0, 2);
+                const current = (availabilityMap[iso] && availabilityMap[iso][activeSessionUser.id]) || '';
+                return `
+                    <div class="bg-atelier-offwhite border border-atelier-lineLight rounded-xl p-3 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-atelier-black">${dayShort} ${d.getDate()}</span>
+                            <span class="text-[10px] text-atelier-muted">${MONTHS_NL[d.getMonth()]}</span>
+                        </div>
+                        <select onchange="window.setMyAvailability('${iso}', this.value)"
+                            class="w-full px-2 py-1.5 rounded-lg bg-white border border-atelier-lineLight text-xs font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 cursor-pointer">
+                            <option value="" ${current === '' ? 'selected' : ''}>— Kies —</option>
+                            <option value="available" ${current === 'available' ? 'selected' : ''}>Beschikbaar</option>
+                            <option value="morning" ${current === 'morning' ? 'selected' : ''}>Enkel voormiddag</option>
+                            <option value="afternoon" ${current === 'afternoon' ? 'selected' : ''}>Enkel namiddag</option>
+                            <option value="unavailable" ${current === 'unavailable' ? 'selected' : ''}>Niet beschikbaar</option>
+                        </select>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. Teamplanning tabel
+            thead.innerHTML = `
+                <tr class="border-b border-atelier-lineLight">
+                    <th class="py-3 pr-4 text-xs font-bold uppercase tracking-wider text-atelier-muted">Medewerker</th>
+                    ${weekDates.map(d => `
+                        <th class="py-3 px-2 text-xs font-bold uppercase tracking-wider text-atelier-black text-center">
+                            ${DAYS_NL[d.getDay()].slice(0, 2)} ${d.getDate()}
+                        </th>
+                    `).join('')}
+                </tr>
+            `;
+
+            tbody.innerHTML = users.map(u => {
+                const cells = weekDates.map(d => {
+                    const iso = formatDateISO(d);
+                    const avail = (availabilityMap[iso] && availabilityMap[iso][u.id]) || '';
+                    const badge = getAvailLabel(avail);
+                    const shift = (scheduleMap[iso] && scheduleMap[iso][u.id]) || '';
+
+                    return `
+                        <td class="py-3 px-2 border-b border-neutral-100 align-top">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border text-center truncate ${badge.cls}">
+                                    ${badge.text}
+                                </span>
+                                ${canManage ? `
+                                    <input type="text" value="${escapeHtml(shift)}" placeholder="bv. 06:00-14:00"
+                                        onchange="window.setShift('${iso}', '${u.id}', this.value)"
+                                        class="w-full px-2 py-1.5 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-[11px] font-medium text-center text-atelier-black placeholder:text-neutral-400 focus:outline-none focus:border-atelier-black">
+                                ` : `
+                                    <div class="text-[11px] font-semibold text-center px-2 py-1.5 rounded-lg ${shift ? 'bg-atelier-black text-white' : 'bg-neutral-100 text-neutral-400'}">
+                                        ${shift ? escapeHtml(shift) : 'Vrij'}
+                                    </div>
+                                `}
+                            </div>
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="py-3 pr-4 border-b border-neutral-100">
+                            <p class="font-semibold text-sm text-atelier-black">${escapeHtml(u.username)}</p>
+                            <p class="text-[10px] text-atelier-muted">${escapeHtml(u.role)}</p>
+                        </td>
+                        ${cells}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.setMyAvailability = (isoDate, status) => {
+            if (!activeSessionUser) return;
+            if (!availabilityMap[isoDate]) availabilityMap[isoDate] = {};
+            if (status) {
+                availabilityMap[isoDate][activeSessionUser.id] = status;
+            } else {
+                delete availabilityMap[isoDate][activeSessionUser.id];
+            }
+            saveAvailability();
+            renderSchedule();
+            showToast('Beschikbaarheid opgeslagen');
+        };
+
+        window.setShift = (isoDate, userId, value) => {
+            if (!hasPermission('manageUsers')) return;
+            if (!scheduleMap[isoDate]) scheduleMap[isoDate] = {};
+            const trimmed = value.trim();
+            if (trimmed) {
+                scheduleMap[isoDate][userId] = trimmed;
+            } else {
+                delete scheduleMap[isoDate][userId];
+            }
+            saveSchedule();
+            showToast('Shift bijgewerkt');
+        };
+
         function escapeHtml(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
@@ -1320,7 +1505,7 @@
                 document.getElementById('input-phone').value = order.phone || '';
                 document.getElementById('input-date').value = order.pickupDate || formatDateISO(new Date());
                 document.getElementById('input-time').value = order.pickupTime || '08:30';
-                document.getElementById('input-employee').value = order.employeeName || (activeSessionUser ? activeSessionUser.username : '');
+                document.getElementById('input-employee').value = activeSessionUser ? activeSessionUser.username : (order.employeeName || '');
                 document.getElementById('input-payment').value = order.paymentStatus || 'Niet betaald';
                 document.getElementById('input-status').value = order.status || 'Te doen';
 
@@ -1579,7 +1764,7 @@
                 phone: document.getElementById('input-phone').value.trim(),
                 pickupDate: document.getElementById('input-date').value,
                 pickupTime: document.getElementById('input-time').value,
-                employeeName: document.getElementById('input-employee').value.trim(),
+                employeeName: activeSessionUser ? activeSessionUser.username : document.getElementById('input-employee').value.trim(),
                 paymentStatus: document.getElementById('input-payment').value,
                 status: document.getElementById('input-status').value,
                 items,
@@ -1650,9 +1835,11 @@
         // Tabs
         const tabPlanning = document.getElementById('tab-planning');
         const tabProduction = document.getElementById('tab-production');
+        const tabSchedule = document.getElementById('tab-schedule');
         const tabTeam = document.getElementById('tab-team');
         const viewPlanning = document.getElementById('view-planning');
         const viewProduction = document.getElementById('view-production');
+        const viewSchedule = document.getElementById('view-schedule');
         const viewTeam = document.getElementById('view-team');
 
         const activeTabClass = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer';
@@ -1665,21 +1852,25 @@
 
             tabPlanning.className = tab === 'planning' ? activeTabClass : inactiveTabClass;
             tabProduction.className = tab === 'production' ? activeTabClass : inactiveTabClass;
+            tabSchedule.className = tab === 'schedule' ? activeTabClass : inactiveTabClass;
             if (hasPermission('manageUsers')) {
                 tabTeam.className = tab === 'team' ? activeTabClass : inactiveTabClass;
             }
 
             viewPlanning.classList.toggle('hidden', tab !== 'planning');
             viewProduction.classList.toggle('hidden', tab !== 'production');
+            viewSchedule.classList.toggle('hidden', tab !== 'schedule');
             viewTeam.classList.toggle('hidden', tab !== 'team');
 
             if (tab === 'production') renderProduction();
+            if (tab === 'schedule') renderSchedule();
             if (tab === 'team') renderTeamList();
             lucide.createIcons();
         }
 
         tabPlanning.addEventListener('click', () => switchTab('planning'));
         tabProduction.addEventListener('click', () => switchTab('production'));
+        tabSchedule.addEventListener('click', () => switchTab('schedule'));
         tabTeam.addEventListener('click', () => switchTab('team'));
 
         document.getElementById('prod-day-select').addEventListener('change', () => {
@@ -1690,6 +1881,8 @@
         // Start applicatie
         loadUsers();
         loadOrders();
+        loadAvailability();
+        loadSchedule();
         lucide.createIcons();
 
         const savedSessionId = localStorage.getItem(STORAGE_SESSION_KEY);
