@@ -213,21 +213,6 @@
                         Team & Rechten
                     </button>
                 </div>
-            </div>
-
-            <!-- Navigatie Tabs + Weekkiezer -->
-            <div class="mt-4 pt-3 border-t border-atelier-lineDark flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <!-- Tabs -->
-                <div class="inline-flex bg-atelier-charcoal p-1 rounded-xl border border-atelier-lineDark self-start">
-                    <button id="tab-planning" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer">
-                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
-                        Weekplanning
-                    </button>
-                    <button id="tab-production" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer">
-                        <i data-lucide="chef-hat" class="w-4 h-4"></i>
-                        Bakkerij / Productie
-                    </button>
-                </div>
 
                 <!-- Weeknavigatie -->
                 <div class="flex items-center justify-between sm:justify-end gap-1.5 bg-atelier-charcoal px-2 py-1.5 rounded-xl border border-atelier-lineDark">
@@ -406,6 +391,10 @@
                         <label class="inline-flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" id="new-perm-prod" checked class="accent-black w-4 h-4">
                             Bakkerij / Productie bekijken
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="new-perm-schedule" class="accent-black w-4 h-4">
+                            Werkplanning beheren & publiceren
                         </label>
                         <label class="inline-flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" id="new-perm-manage" class="accent-black w-4 h-4">
@@ -617,6 +606,7 @@
             { key: 'editOrders', label: 'Bestellingen bewerken / status wijzigen' },
             { key: 'deleteOrders', label: 'Bestellingen verwijderen' },
             { key: 'viewProduction', label: 'Bakkerij / Productie bekijken' },
+            { key: 'manageSchedule', label: 'Werkplanning beheren & publiceren' },
             { key: 'manageUsers', label: 'Team & rechten beheren' }
         ];
 
@@ -640,6 +630,7 @@
                         editOrders: true,
                         deleteOrders: true,
                         viewProduction: true,
+                        manageSchedule: true,
                         manageUsers: true
                     }
                 });
@@ -790,8 +781,8 @@
 
             const dot = document.getElementById('connection-dot');
             const statusText = document.getElementById('connection-status');
-            dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-            statusText.textContent = 'Lokaal opgeslagen';
+            if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            if (statusText) statusText.textContent = 'Lokaal opgeslagen';
 
             applyPermissionsUI();
             renderAll();
@@ -1337,11 +1328,11 @@
             const weekNum = getWeekNumber(weekDates[0]);
             if (weekBadge) weekBadge.textContent = `Week ${weekNum} • ${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}`;
 
-            const canManage = hasPermission('manageUsers');
+            const canManage = hasPermission('manageSchedule');
             if (subtitle) {
                 subtitle.textContent = canManage
-                    ? 'Bekijk de beschikbaarheden en vul direct de uren/shifts per medewerker in.'
-                    : 'Overzicht van de ingeplande shifts per medewerker (enkel aanpasbaar door Liam).';
+                    ? 'Bekijk alle beschikbaarheden en vul direct de uren/shifts per medewerker in. Uw planning is zichtbaar voor het hele team.'
+                    : 'Overzicht van het gepubliceerde weekrooster (enkel uw eigen beschikbaarheid is voor u zichtbaar).';
             }
 
             // 1. Eigen beschikbaarheid voor de geselecteerde week
@@ -1380,6 +1371,8 @@
             `;
 
             tbody.innerHTML = users.map(u => {
+                const isSelf = u.id === activeSessionUser.id;
+                const showAvail = canManage || isSelf;
                 const cells = weekDates.map(d => {
                     const iso = formatDateISO(d);
                     const avail = (availabilityMap[iso] && availabilityMap[iso][u.id]) || '';
@@ -1389,9 +1382,11 @@
                     return `
                         <td class="py-3 px-2 border-b border-neutral-100 align-top">
                             <div class="flex flex-col gap-1.5">
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border text-center truncate ${badge.cls}">
-                                    ${badge.text}
-                                </span>
+                                ${showAvail ? `
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border text-center truncate ${badge.cls}">
+                                        ${badge.text}
+                                    </span>
+                                ` : ''}
                                 ${canManage ? `
                                     <input type="text" value="${escapeHtml(shift)}" placeholder="bv. 06:00-14:00"
                                         onchange="window.setShift('${iso}', '${u.id}', this.value)"
@@ -1432,7 +1427,7 @@
         };
 
         window.setShift = (isoDate, userId, value) => {
-            if (!hasPermission('manageUsers')) return;
+            if (!hasPermission('manageSchedule')) return;
             if (!scheduleMap[isoDate]) scheduleMap[isoDate] = {};
             const trimmed = value.trim();
             if (trimmed) {
@@ -1441,7 +1436,7 @@
                 delete scheduleMap[isoDate][userId];
             }
             saveSchedule();
-            showToast('Shift bijgewerkt');
+            showToast('Shift opgeslagen in weekplanning');
         };
 
         function escapeHtml(str) {
@@ -1706,6 +1701,7 @@
                     editOrders: document.getElementById('new-perm-edit').checked,
                     deleteOrders: document.getElementById('new-perm-delete').checked,
                     viewProduction: document.getElementById('new-perm-prod').checked,
+                    manageSchedule: document.getElementById('new-perm-schedule').checked,
                     manageUsers: document.getElementById('new-perm-manage').checked
                 }
             };
