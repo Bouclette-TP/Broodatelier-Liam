@@ -60,7 +60,7 @@
                 background: #ffffff !important;
                 color: #000000 !important;
             }
-            header, #kpi-section, #view-planning, #view-team, .no-print, #order-modal, #delete-modal, #auth-overlay, #toast {
+            header, #kpi-section, #view-planning, #view-team, .no-print, #order-modal, #delete-modal, #auth-overlay, #toast, #christmas-snow, .christmas-garland {
                 display: none !important;
             }
             #view-production {
@@ -77,9 +77,50 @@
                 break-inside: avoid;
             }
         }
+
+        /* Subtiele kerstdecoraties */
+        .christmas-garland {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            height: 12px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .christmas-bulb {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            margin-top: 2px;
+            animation: twinkle 2.4s ease-in-out infinite;
+        }
+        .christmas-bulb:nth-child(3n+1) { background: #fde68a; box-shadow: 0 0 6px #fde68a; animation-delay: 0s; }
+        .christmas-bulb:nth-child(3n+2) { background: #ffffff; box-shadow: 0 0 6px #ffffff; animation-delay: 0.8s; }
+        .christmas-bulb:nth-child(3n)   { background: #fca5a5; box-shadow: 0 0 6px #fca5a5; animation-delay: 1.6s; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.35; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+        .snowflake {
+            position: fixed;
+            top: -20px;
+            color: rgba(15, 15, 16, 0.14);
+            font-size: 14px;
+            user-select: none;
+            pointer-events: none;
+            z-index: 40;
+            animation: snowfall linear infinite;
+        }
+        @keyframes snowfall {
+            0% { transform: translateY(-20px) rotate(0deg); }
+            100% { transform: translateY(105vh) rotate(360deg); }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-black selection:text-white">
+
+    <!-- Subtiele sneeuwvlokjes op de achtergrond -->
+    <div id="christmas-snow" class="no-print" aria-hidden="true"></div>
 
     <!-- ENKEL BIJ PRINTEN ZICHTBARE HEADER -->
     <div class="print-only-header hidden items-center justify-between border-b-2 border-black pb-4 mb-6">
@@ -95,7 +136,12 @@
 
     <!-- AANMELDSCHERM / WACHTWOORD INSTELLEN -->
     <div id="auth-overlay" class="fixed inset-0 z-50 bg-atelier-black text-white flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-atelier-charcoal border border-atelier-lineDark rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6">
+        <div class="w-full max-w-md bg-atelier-charcoal border border-atelier-lineDark rounded-3xl p-7 sm:p-8 shadow-2xl space-y-6 relative overflow-hidden">
+            <div class="christmas-garland absolute top-0 left-0 right-0 opacity-80" aria-hidden="true">
+                <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+                <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+                <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            </div>
             <!-- Logo & Titel -->
             <div class="text-center space-y-3">
                 <div class="w-16 h-16 rounded-full bg-black border border-atelier-lineDark flex items-center justify-center mx-auto">
@@ -106,15 +152,25 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="font-serif text-3xl font-semibold tracking-wide text-white">Broodatelier Liam</h1>
-                    <p class="text-[10px] tracking-[0.26em] uppercase text-neutral-400 mt-1">AMBACHTELIJKE BAKKER</p>
+                    <h1 class="font-serif text-3xl font-semibold tracking-wide text-white">🎄 Broodatelier Liam</h1>
+                    <p class="text-[10px] tracking-[0.26em] uppercase text-neutral-400 mt-1">AMBACHTELIJKE BAKKER • FIJNE FEESTDAGEN</p>
                 </div>
             </div>
 
             <!-- Foutmelding -->
             <div id="auth-error" class="hidden bg-white/10 border border-white/25 text-white text-xs rounded-xl px-3.5 py-2.5 text-center"></div>
 
-            <!-- STAP 1: AANMELDEN -->
+            <!-- KEUZE: KLANT OF MEDEWERKER -->
+            <div id="auth-mode-tabs" class="grid grid-cols-2 bg-black p-1 rounded-xl border border-atelier-lineDark gap-1">
+                <button type="button" id="auth-tab-client" class="py-2 rounded-lg text-xs font-semibold transition-all bg-white text-atelier-black cursor-pointer">
+                    Klant
+                </button>
+                <button type="button" id="auth-tab-staff" class="py-2 rounded-lg text-xs font-medium transition-all text-neutral-400 hover:text-white cursor-pointer">
+                    Medewerker
+                </button>
+            </div>
+
+            <!-- STAP 1: AANMELDEN (MEDEWERKER & KLANT) -->
             <form id="login-form" class="space-y-4">
                 <div>
                     <label for="login-username" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Gebruikersnaam</label>
@@ -122,16 +178,43 @@
                         class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
                 </div>
                 <div>
-                    <label for="login-password" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Wachtwoord <span class="normal-case font-normal text-neutral-500">(leeg laten bij 1e keer inloggen)</span></label>
+                    <label for="login-password" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Wachtwoord <span id="login-pw-hint" class="hidden normal-case font-normal text-neutral-500">(leeg laten bij 1e keer inloggen)</span></label>
                     <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••"
                         class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
                 </div>
                 <button type="submit" class="w-full bg-white text-atelier-black hover:bg-neutral-200 font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer">
                     Aanmelden
                 </button>
-                <p class="text-[11px] text-neutral-500 text-center pt-1">
-                    Eerste keer? Vul enkel uw naam in (bijv. <strong class="text-neutral-300">Liam</strong>) en klik op <span class="text-neutral-300">Aanmelden</span> om uw wachtwoord te kiezen.
+                <p id="auth-helper-text" class="text-[11px] text-neutral-500 text-center pt-1">
+                    Nieuwe klant? <button type="button" id="btn-show-register" class="text-white underline font-semibold hover:text-neutral-300 cursor-pointer">Maak gratis een account aan</button>
                 </p>
+            </form>
+
+            <!-- KLANT REGISTREREN -->
+            <form id="register-client-form" class="hidden space-y-4">
+                <div>
+                    <label for="reg-name" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Volledige naam *</label>
+                    <input id="reg-name" type="text" required placeholder="Bijv. Jan Peeters"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div>
+                    <label for="reg-phone" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Telefoonnummer *</label>
+                    <input id="reg-phone" type="tel" required placeholder="Bijv. 0470 12 34 56"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div>
+                    <label for="reg-password" class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Kies een wachtwoord *</label>
+                    <input id="reg-password" type="password" required minlength="4" placeholder="Minimaal 4 tekens"
+                        class="w-full px-4 py-3 rounded-xl bg-black border border-atelier-lineDark text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:border-white transition-colors">
+                </div>
+                <div class="flex gap-2.5">
+                    <button type="button" id="btn-back-from-register" class="px-4 py-3 rounded-xl border border-atelier-lineDark text-neutral-300 hover:text-white text-sm font-medium transition-colors cursor-pointer">
+                        Terug
+                    </button>
+                    <button type="submit" class="flex-1 bg-white text-atelier-black hover:bg-neutral-200 font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer">
+                        Account aanmaken
+                    </button>
+                </div>
             </form>
 
             <!-- STAP 2: WACHTWOORD INSTELLEN (1e login of na reset) -->
@@ -168,6 +251,14 @@
 
     <!-- HOOFDHEADER (Diep antraciet/matzwart in stijl van het logo) -->
     <header class="bg-atelier-black text-white border-b border-atelier-lineDark sticky top-0 z-30">
+        <div class="christmas-garland w-full opacity-90" aria-hidden="true">
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+            <span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span>
+        </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <!-- Logo & Merknaam -->
@@ -193,7 +284,7 @@
             </div>
 
             <!-- Navigatie Tabs + Weekkiezer -->
-            <div class="mt-4 pt-3 border-t border-atelier-lineDark flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div id="staff-nav-bar" class="mt-4 pt-3 border-t border-atelier-lineDark flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <!-- Tabs -->
                 <div class="inline-flex flex-wrap bg-atelier-charcoal p-1 rounded-xl border border-atelier-lineDark self-start gap-1">
                     <button id="tab-planning" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-atelier-black flex items-center gap-2 cursor-pointer">
@@ -206,7 +297,7 @@
                     </button>
                     <button id="tab-schedule" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer">
                         <i data-lucide="clock-3" class="w-4 h-4"></i>
-                        Werkplanning
+                        Maandplanning
                     </button>
                     <button id="tab-team" class="hidden px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-neutral-400 hover:text-white items-center gap-2 cursor-pointer">
                         <i data-lucide="users" class="w-4 h-4"></i>
@@ -404,44 +495,122 @@
                 </form>
             </div>
 
-            <!-- Bestaande accounts -->
+            <!-- Overzicht van alle medewerkers -->
             <div class="space-y-3">
-                <h3 class="font-serif text-xl font-bold text-atelier-black">Overzicht accounts & rechten</h3>
-                <div id="team-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <h3 class="font-serif text-xl font-bold text-atelier-black">Bestaande accounts</h3>
+                <div id="team-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Dynamisch gevuld via JS -->
                 </div>
             </div>
         </div>
 
-        <!-- VIEW 4: WERKPLANNING & BESCHIKBAARHEDEN -->
+        <!-- VIEW 4: WERKPLANNING & BESCHIKBAARHEDEN (MAANDOVERZICHT) -->
         <div id="view-schedule" class="hidden space-y-6">
+            <!-- Maandnavigatie + Auto-generator -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-atelier-lineLight flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <button id="btn-prev-month" class="px-3 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight hover:border-atelier-black text-atelier-black text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        Vorige maand
+                    </button>
+                    <button id="btn-current-month" class="px-3 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight hover:border-atelier-black text-atelier-black text-xs font-semibold transition-colors cursor-pointer">
+                        Deze maand
+                    </button>
+                    <span id="month-label" class="text-sm sm:text-base font-serif font-bold text-atelier-black min-w-[140px] text-center px-2">
+                        --
+                    </span>
+                    <button id="btn-next-month" class="px-3 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight hover:border-atelier-black text-atelier-black text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer">
+                        Volgende maand
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button id="btn-auto-generate-schedule" class="hidden items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-atelier-black text-white hover:bg-neutral-800 text-sm font-semibold transition-colors cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Planning automatisch genereren</span>
+                </button>
+            </div>
+
             <!-- Eigen beschikbaarheid doorgeven -->
             <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-atelier-lineLight">
                     <div>
                         <h2 class="font-serif text-2xl font-bold text-atelier-black">Mijn beschikbaarheid doorgeven</h2>
-                        <p class="text-sm text-atelier-muted">Geef voor elke dag van de geselecteerde week aan wanneer u kunt werken.</p>
+                        <p class="text-sm text-atelier-muted">Geef voor elke dag van de geselecteerde maand aan wanneer u kunt werken.</p>
                     </div>
-                    <span id="my-avail-week-badge" class="text-xs font-semibold bg-atelier-offwhite border border-atelier-lineLight text-atelier-black px-3 py-1 rounded-full self-start sm:self-center">Week --</span>
+                    <span id="my-avail-month-badge" class="text-xs font-semibold bg-atelier-offwhite border border-atelier-lineLight text-atelier-black px-3 py-1 rounded-full self-start sm:self-center">Maand --</span>
                 </div>
-                <div id="my-availability-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+                <div id="my-availability-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2.5">
                     <!-- Dynamisch gevuld via JS -->
                 </div>
             </div>
 
-            <!-- Weekplanning van het team (Liam maakt / wijzigt shifts, team bekijkt) -->
+            <!-- Maandplanning van het team (Liam / beheerders genereren & wijzigen shifts, team bekijkt) -->
             <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-atelier-lineLight">
                     <div>
-                        <h2 class="font-serif text-2xl font-bold text-atelier-black">Weekplanning & Shifts</h2>
+                        <h2 class="font-serif text-2xl font-bold text-atelier-black">Maandplanning & Shifts</h2>
                         <p id="schedule-subtitle" class="text-sm text-atelier-muted">Overzicht van de ingeplande shifts per medewerker op basis van hun beschikbaarheid.</p>
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table id="schedule-table" class="w-full min-w-[780px] text-left border-collapse">
+                    <table id="schedule-table" class="w-full min-w-[900px] text-left border-collapse">
                         <thead id="schedule-thead"></thead>
                         <tbody id="schedule-tbody"></tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 5: KLANTOMGEVING (CATALOGUS & WINKELMANDJE) -->
+        <div id="view-client" class="hidden space-y-6">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-atelier-lineLight flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-500 mb-1">✨ Fijne feestdagen gewenst!</p>
+                    <h2 class="font-serif text-3xl font-bold text-atelier-black">🎄 Onze Catalogus</h2>
+                    <p class="text-sm text-atelier-muted mt-0.5">Kies uw ambachtelijk brood en gebak, vul uw winkelmandje en bevestig uw bestelling.</p>
+                </div>
+                <span class="inline-flex items-center gap-2 text-xs font-semibold bg-atelier-offwhite border border-atelier-lineLight px-3.5 py-2 rounded-xl text-atelier-black self-start">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span id="client-cart-count-badge">0 items</span>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <!-- Catalogus -->
+                <div id="client-catalog-grid" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Dynamisch gevuld via JS -->
+                </div>
+
+                <!-- Winkelmandje -->
+                <div class="bg-white rounded-2xl border border-atelier-lineLight p-5 space-y-4 lg:sticky lg:top-28">
+                    <h3 class="font-serif text-2xl font-bold text-atelier-black flex items-center justify-between border-b border-atelier-lineLight pb-3">
+                        <span>Winkelmandje</span>
+                        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    </h3>
+                    <div id="client-cart-items" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        <!-- Dynamisch gevuld via JS -->
+                    </div>
+                    <form id="client-checkout-form" class="space-y-3 pt-3 border-t border-atelier-lineLight">
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-atelier-muted mb-1">Afhaaldatum *</label>
+                            <input type="date" id="client-pickup-date" required
+                                class="w-full px-3.5 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:border-atelier-black">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-atelier-muted mb-1">Afhaaltijd *</label>
+                            <input type="time" id="client-pickup-time" required value="09:00"
+                                class="w-full px-3.5 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:border-atelier-black">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-atelier-muted mb-1">Opmerking (optioneel)</label>
+                            <input type="text" id="client-pickup-notes" placeholder="Bijv. brood gesneden"
+                                class="w-full px-3.5 py-2 rounded-xl bg-atelier-offwhite border border-atelier-lineLight text-sm text-atelier-black focus:outline-none focus:border-atelier-black">
+                        </div>
+                        <button type="submit" id="btn-client-checkout" class="w-full bg-atelier-black text-white hover:bg-neutral-800 font-semibold text-sm py-3 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Bestelling plaatsen
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -594,7 +763,34 @@
 
     <!-- FIREBASE & APPLICATIELOGICA -->
     <script type="module">
-        // Opslagsleutels in localStorage (direct klaar voor GitHub Pages zonder backend)
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // CONFIGURATION FIREBASE (À REMPLACER PAR VOS PROPRES CLÉS)
+        // ============================================================
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "REMPLACER_PAR_VOTRE_API_KEY",
+            authDomain: "REMPLACER.firebaseapp.com",
+            projectId: "REMPLACER_PAR_VOTRE_PROJECT_ID",
+            storageBucket: "REMPLACER.firebasestorage.app",
+            messagingSenderId: "REMPLACER",
+            appId: "REMPLACER"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'broodatelier-liam';
+        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : (DEFAULT_FIREBASE_CONFIG.apiKey !== "REMPLACER_PAR_VOTRE_API_KEY" ? DEFAULT_FIREBASE_CONFIG : null);
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let syncStateDocRef = null;
+        let isRemoteUpdate = false;
+
+        // Opslagsleutels in localStorage (backup lokaal / offline)
         const STORAGE_USERS_KEY = 'broodatelier_liam_users_v1';
         const STORAGE_ORDERS_KEY = 'broodatelier_liam_orders_v1';
         const STORAGE_SESSION_KEY = 'broodatelier_liam_session_v1';
@@ -641,19 +837,33 @@
         let users = [];
         let activeSessionUser = null;
         let pendingSetupUser = null;
+        let authMode = 'client'; // 'client' of 'staff'
+        let clientCart = [];     // [{ name, qty }]
         let allOrders = [];
         let availabilityMap = {}; // { [isoDate]: { [userId]: 'available'|'morning'|'afternoon'|'unavailable' } }
         let scheduleMap = {};     // { [isoDate]: { [userId]: '06:00-14:00' } }
+
+        const CLIENT_CATALOG = [
+            { name: 'Wit brood', category: 'Brood', desc: 'Ambachtelijk gebakken klassiek wit brood.' },
+            { name: 'Bruin brood', category: 'Brood', desc: 'Volkoren en voedzaam bruin brood.' },
+            { name: 'Zuurdesembrood', category: 'Brood', desc: 'Langzaam gerezen met krokante korst.' },
+            { name: 'Rozijnenbrood', category: 'Brood', desc: 'Zacht brood boordevol sappige rozijnen.' },
+            { name: 'Stokbrood', category: 'Brood', desc: 'Vers Frans stokbrood, elke ochtend gebakken.' },
+            { name: 'Pistolets', category: 'Broodjes', desc: 'Luchtige en krokante weekendpistolets.' },
+            { name: 'Croissant', category: 'Koffiekoek', desc: 'Met echte roomboter, goudbruin gebakken.' },
+            { name: 'Chocoladekoek', category: 'Koffiekoek', desc: 'Met dubbele reep pure chocolade.' },
+            { name: 'Appeltaart', category: 'Gebak', desc: 'Huisgemaakte taart met verse appelen.' }
+        ];
         let activeTab = 'planning';
         let currentWeekStart = getMonday(new Date());
+        let currentScheduleMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
         let selectedDayFilter = 'ALL';
         let orderToDeleteId = null;
 
         // Nederlandse dag- en maandnamen
         const DAYS_NL = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
         const MONTHS_NL = ['jan.', 'feb.', 'mrt.', 'apr.', 'mei', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
-
-        // Veilig wachtwoord hashen (SHA-256 via Web Crypto API met fallback)
+        const MONTHS_FULL_NL = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
         async function hashPassword(password) {
             if (window.crypto && window.crypto.subtle) {
                 const enc = new TextEncoder().encode(password);
@@ -671,14 +881,17 @@
 
         function saveUsers() {
             localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+            pushCloudState();
         }
 
         function saveOrders() {
             localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(allOrders));
+            pushCloudState();
         }
 
         function saveAvailability() {
             localStorage.setItem(STORAGE_AVAIL_KEY, JSON.stringify(availabilityMap));
+            pushCloudState();
         }
 
         function loadAvailability() {
@@ -692,6 +905,23 @@
 
         function saveSchedule() {
             localStorage.setItem(STORAGE_SCHEDULE_KEY, JSON.stringify(scheduleMap));
+            pushCloudState();
+        }
+
+        // Synchronise l'état global vers Firestore (si Firebase est configuré et connecté)
+        async function pushCloudState() {
+            if (!syncStateDocRef || !currentUser || isRemoteUpdate) return;
+            try {
+                await setDoc(syncStateDocRef, {
+                    users,
+                    orders: allOrders,
+                    availabilityMap,
+                    scheduleMap,
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Erreur de sauvegarde Firebase:", err);
+            }
         }
 
         function loadSchedule() {
@@ -723,6 +953,13 @@
             const tabProd = document.getElementById('tab-production');
             const tabTeam = document.getElementById('tab-team');
             const userBadge = document.getElementById('user-badge');
+            const staffNavBar = document.getElementById('staff-nav-bar');
+            const kpiSection = document.getElementById('kpi-section');
+            const viewClient = document.getElementById('view-client');
+            const viewPlanning = document.getElementById('view-planning');
+            const viewProduction = document.getElementById('view-production');
+            const viewSchedule = document.getElementById('view-schedule');
+            const viewTeam = document.getElementById('view-team');
 
             if (activeSessionUser) {
                 document.getElementById('user-name-label').textContent = activeSessionUser.username;
@@ -730,6 +967,26 @@
                 document.getElementById('user-avatar').textContent = activeSessionUser.username.charAt(0).toUpperCase();
                 userBadge.classList.remove('hidden');
             }
+
+            const isClient = activeSessionUser && activeSessionUser.accountType === 'client';
+
+            if (isClient) {
+                btnNew.classList.add('hidden');
+                staffNavBar.classList.add('hidden');
+                kpiSection.classList.add('hidden');
+                viewPlanning.classList.add('hidden');
+                viewProduction.classList.add('hidden');
+                viewSchedule.classList.add('hidden');
+                viewTeam.classList.add('hidden');
+                viewClient.classList.remove('hidden');
+                renderClientCatalog();
+                renderClientCart();
+                return;
+            }
+
+            viewClient.classList.add('hidden');
+            staffNavBar.classList.remove('hidden');
+            kpiSection.classList.remove('hidden');
 
             // Knop Nieuwe bestelling
             if (hasPermission('createOrders')) {
@@ -774,8 +1031,10 @@
             localStorage.setItem(STORAGE_SESSION_KEY, user.id);
             document.getElementById('auth-overlay').classList.add('hidden');
             document.getElementById('login-form').reset();
+            document.getElementById('register-client-form').reset();
             document.getElementById('setup-password-form').reset();
             document.getElementById('setup-password-form').classList.add('hidden');
+            document.getElementById('register-client-form').classList.add('hidden');
             document.getElementById('login-form').classList.remove('hidden');
             clearAuthError();
 
@@ -785,16 +1044,23 @@
             if (statusText) statusText.textContent = 'Lokaal opgeslagen';
 
             applyPermissionsUI();
-            renderAll();
+            if (user.accountType !== 'client') {
+                renderAll();
+            } else {
+                lucide.createIcons();
+            }
             showToast(`Welkom, ${user.username}`);
         }
 
         function logout() {
             activeSessionUser = null;
             pendingSetupUser = null;
+            clientCart = [];
             localStorage.removeItem(STORAGE_SESSION_KEY);
             document.getElementById('auth-overlay').classList.remove('hidden');
+            document.getElementById('auth-mode-tabs').classList.remove('hidden');
             document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-client-form').classList.add('hidden');
             document.getElementById('setup-password-form').classList.add('hidden');
             clearAuthError();
         }
@@ -833,6 +1099,17 @@
             return dates;
         }
 
+        function getMonthDates(monthStartDate) {
+            const year = monthStartDate.getFullYear();
+            const month = monthStartDate.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const dates = [];
+            for (let day = 1; day <= daysInMonth; day++) {
+                dates.push(new Date(year, month, day));
+            }
+            return dates;
+        }
+
         function formatShortDate(d) {
             return `${d.getDate()} ${MONTHS_NL[d.getMonth()]}`;
         }
@@ -862,9 +1139,8 @@
             const statusText = document.getElementById('connection-status');
 
             if (!firebaseConfig) {
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-white';
-                statusText.textContent = 'Lokale modus';
-                renderAll();
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+                if (statusText) statusText.textContent = 'Mode local (ajoutez vos clés Firebase)';
                 return;
             }
 
@@ -883,35 +1159,142 @@
 
                 if (!currentUser) return;
 
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-                statusText.textContent = 'Live gesynchroniseerd';
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+                if (statusText) statusText.textContent = 'Live gesynchroniseerd (Firebase)';
 
-                ordersColRef = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+                // Chemin strict Firestore pour les données partagées de la boulangerie
+                syncStateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'appState', 'main');
 
-                onSnapshot(ordersColRef, (snapshot) => {
-                    allOrders = [];
-                    snapshot.forEach((docSnap) => {
-                        allOrders.push({ id: docSnap.id, ...docSnap.data() });
-                    });
-                    renderAll();
+                onSnapshot(syncStateDocRef, (docSnap) => {
+                    if (!docSnap.exists()) {
+                        // Première initialisation : on envoie les données locales (dont le compte Liam)
+                        pushCloudState();
+                        return;
+                    }
+                    const data = docSnap.data();
+                    isRemoteUpdate = true;
+
+                    if (Array.isArray(data.users) && data.users.length > 0) {
+                        users = data.users;
+                        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+                        if (activeSessionUser) {
+                            const updatedMe = users.find(u => u.id === activeSessionUser.id);
+                            if (updatedMe) activeSessionUser = updatedMe;
+                        }
+                    }
+                    if (Array.isArray(data.orders)) {
+                        allOrders = data.orders;
+                        localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(allOrders));
+                    }
+                    if (data.availabilityMap && typeof data.availabilityMap === 'object') {
+                        availabilityMap = data.availabilityMap;
+                        localStorage.setItem(STORAGE_AVAIL_KEY, JSON.stringify(availabilityMap));
+                    }
+                    if (data.scheduleMap && typeof data.scheduleMap === 'object') {
+                        scheduleMap = data.scheduleMap;
+                        localStorage.setItem(STORAGE_SCHEDULE_KEY, JSON.stringify(scheduleMap));
+                    }
+
+                    isRemoteUpdate = false;
+                    if (activeSessionUser) {
+                        applyPermissionsUI();
+                        renderAll();
+                    }
                 }, (error) => {
                     console.error("Firestore fout:", error);
-                    dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
-                    statusText.textContent = 'Synchronisatiefout';
+                    if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+                    if (statusText) statusText.textContent = 'Erreur de synchronisation';
                 });
 
             } catch (err) {
                 console.error("Firebase init fout:", err);
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
-                statusText.textContent = 'Offline';
-                renderAll();
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+                if (statusText) statusText.textContent = 'Hors ligne';
             }
         }
 
         // --- RENDER FUNCTIES ---
 
+        function renderClientCatalog() {
+            const grid = document.getElementById('client-catalog-grid');
+            if (!grid) return;
+            grid.innerHTML = CLIENT_CATALOG.map((item, idx) => `
+                <article class="bg-white rounded-2xl border border-atelier-lineLight p-4 flex flex-col justify-between gap-3 hover:border-atelier-black transition-colors">
+                    <div>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-atelier-offwhite border border-atelier-lineLight text-atelier-muted">${escapeHtml(item.category)}</span>
+                        <h3 class="font-serif text-xl font-bold text-atelier-black mt-2">${escapeHtml(item.name)}</h3>
+                        <p class="text-xs text-atelier-muted mt-1">${escapeHtml(item.desc)}</p>
+                    </div>
+                    <button type="button" onclick="window.addToClientCart(${idx})"
+                        class="w-full inline-flex items-center justify-center gap-1.5 bg-atelier-black text-white hover:bg-neutral-800 text-xs font-semibold py-2.5 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        Toevoegen
+                    </button>
+                </article>
+            `).join('');
+            const dateInput = document.getElementById('client-pickup-date');
+            if (dateInput && !dateInput.value) {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                dateInput.value = formatDateISO(tomorrow);
+            }
+            lucide.createIcons();
+        }
+
+        function renderClientCart() {
+            const container = document.getElementById('client-cart-items');
+            const badge = document.getElementById('client-cart-count-badge');
+            if (!container || !badge) return;
+
+            const totalQty = clientCart.reduce((s, it) => s + it.qty, 0);
+            badge.textContent = `${totalQty} item${totalQty !== 1 ? 's' : ''}`;
+
+            if (clientCart.length === 0) {
+                container.innerHTML = `<p class="text-xs text-atelier-muted italic text-center py-4">Uw winkelmandje is nog leeg.</p>`;
+                return;
+            }
+
+            container.innerHTML = clientCart.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-atelier-offwhite border border-atelier-lineLight rounded-xl px-3 py-2">
+                    <span class="text-sm font-medium text-atelier-black truncate">${escapeHtml(item.name)}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="window.updateClientCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white border border-atelier-lineLight hover:border-atelier-black text-xs font-bold cursor-pointer">-</button>
+                        <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
+                        <button type="button" onclick="window.updateClientCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white border border-atelier-lineLight hover:border-atelier-black text-xs font-bold cursor-pointer">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.addToClientCart = (catalogIdx) => {
+            const prod = CLIENT_CATALOG[catalogIdx];
+            if (!prod) return;
+            const existing = clientCart.find(c => c.name === prod.name);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                clientCart.push({ name: prod.name, qty: 1 });
+            }
+            renderClientCart();
+            showToast(`${prod.name} toegevoegd`);
+        };
+
+        window.updateClientCartQty = (idx, delta) => {
+            if (!clientCart[idx]) return;
+            clientCart[idx].qty += delta;
+            if (clientCart[idx].qty <= 0) {
+                clientCart.splice(idx, 1);
+            }
+            renderClientCart();
+        };
+
         function renderAll() {
             if (!activeSessionUser) return;
+            if (activeSessionUser.accountType === 'client') {
+                renderClientCatalog();
+                renderClientCart();
+                return;
+            }
             renderWeekHeader();
             renderKPIs();
             renderDayTabs();
@@ -1318,81 +1701,92 @@
 
         function renderSchedule() {
             const myGrid = document.getElementById('my-availability-grid');
-            const weekBadge = document.getElementById('my-avail-week-badge');
+            const monthBadge = document.getElementById('my-avail-month-badge');
+            const monthLabel = document.getElementById('month-label');
+            const btnAutoGen = document.getElementById('btn-auto-generate-schedule');
             const thead = document.getElementById('schedule-thead');
             const tbody = document.getElementById('schedule-tbody');
             const subtitle = document.getElementById('schedule-subtitle');
             if (!myGrid || !thead || !tbody || !activeSessionUser) return;
 
-            const weekDates = getWeekDates(currentWeekStart);
-            const weekNum = getWeekNumber(weekDates[0]);
-            if (weekBadge) weekBadge.textContent = `Week ${weekNum} • ${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}`;
+            const monthDates = getMonthDates(currentScheduleMonth);
+            const monthText = `${MONTHS_FULL_NL[currentScheduleMonth.getMonth()]} ${currentScheduleMonth.getFullYear()}`;
+            if (monthBadge) monthBadge.textContent = monthText;
+            if (monthLabel) monthLabel.textContent = monthText;
 
             const canManage = hasPermission('manageSchedule');
+            if (btnAutoGen) {
+                btnAutoGen.classList.toggle('hidden', !canManage);
+                btnAutoGen.classList.toggle('inline-flex', canManage);
+            }
             if (subtitle) {
                 subtitle.textContent = canManage
-                    ? 'Bekijk alle beschikbaarheden en vul direct de uren/shifts per medewerker in. Uw planning is zichtbaar voor het hele team.'
-                    : 'Overzicht van het gepubliceerde weekrooster (enkel uw eigen beschikbaarheid is voor u zichtbaar).';
+                    ? 'Bekijk alle beschikbaarheden, genereer automatisch een maandplanning of pas de shifts per dag handmatig aan.'
+                    : 'Overzicht van het gepubliceerde maandrooster (enkel uw eigen beschikbaarheid is voor u zichtbaar).';
             }
 
-            // 1. Eigen beschikbaarheid voor de geselecteerde week
-            myGrid.innerHTML = weekDates.map(d => {
+            // 1. Eigen beschikbaarheid voor de geselecteerde maand
+            myGrid.innerHTML = monthDates.map(d => {
                 const iso = formatDateISO(d);
                 const dayShort = DAYS_NL[d.getDay()].slice(0, 2);
                 const current = (availabilityMap[iso] && availabilityMap[iso][activeSessionUser.id]) || '';
+                const isWeekend = d.getDay() === 0 || d.getDay() === 6;
                 return `
-                    <div class="bg-atelier-offwhite border border-atelier-lineLight rounded-xl p-3 flex flex-col gap-2">
+                    <div class="border rounded-xl p-2.5 flex flex-col gap-1.5 ${isWeekend ? 'bg-neutral-100 border-neutral-300' : 'bg-atelier-offwhite border-atelier-lineLight'}">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold text-atelier-black">${dayShort} ${d.getDate()}</span>
                             <span class="text-[10px] text-atelier-muted">${MONTHS_NL[d.getMonth()]}</span>
                         </div>
                         <select onchange="window.setMyAvailability('${iso}', this.value)"
-                            class="w-full px-2 py-1.5 rounded-lg bg-white border border-atelier-lineLight text-xs font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 cursor-pointer">
+                            class="w-full px-2 py-1.5 rounded-lg bg-white border border-atelier-lineLight text-[11px] font-medium text-atelier-black focus:outline-none focus:ring-2 focus:ring-black/15 cursor-pointer">
                             <option value="" ${current === '' ? 'selected' : ''}>— Kies —</option>
                             <option value="available" ${current === 'available' ? 'selected' : ''}>Beschikbaar</option>
-                            <option value="morning" ${current === 'morning' ? 'selected' : ''}>Enkel voormiddag</option>
-                            <option value="afternoon" ${current === 'afternoon' ? 'selected' : ''}>Enkel namiddag</option>
+                            <option value="morning" ${current === 'morning' ? 'selected' : ''}>Voormiddag</option>
+                            <option value="afternoon" ${current === 'afternoon' ? 'selected' : ''}>Namiddag</option>
                             <option value="unavailable" ${current === 'unavailable' ? 'selected' : ''}>Niet beschikbaar</option>
                         </select>
                     </div>
                 `;
             }).join('');
 
-            // 2. Teamplanning tabel
+            // 2. Teamplanning tabel (alle dagen van de maand)
             thead.innerHTML = `
                 <tr class="border-b border-atelier-lineLight">
-                    <th class="py-3 pr-4 text-xs font-bold uppercase tracking-wider text-atelier-muted">Medewerker</th>
-                    ${weekDates.map(d => `
-                        <th class="py-3 px-2 text-xs font-bold uppercase tracking-wider text-atelier-black text-center">
+                    <th class="py-3 pr-4 text-xs font-bold uppercase tracking-wider text-atelier-muted sticky left-0 bg-white z-10 min-w-[140px]">Medewerker</th>
+                    ${monthDates.map(d => {
+                        const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+                        return `
+                        <th class="py-2.5 px-1.5 text-[11px] font-bold uppercase tracking-wider text-center min-w-[96px] ${isWeekend ? 'bg-neutral-100 text-atelier-black' : 'text-atelier-black'}">
                             ${DAYS_NL[d.getDay()].slice(0, 2)} ${d.getDate()}
-                        </th>
-                    `).join('')}
+                        </th>`;
+                    }).join('')}
                 </tr>
             `;
 
             tbody.innerHTML = users.map(u => {
                 const isSelf = u.id === activeSessionUser.id;
                 const showAvail = canManage || isSelf;
-                const cells = weekDates.map(d => {
+                const cells = monthDates.map(d => {
                     const iso = formatDateISO(d);
                     const avail = (availabilityMap[iso] && availabilityMap[iso][u.id]) || '';
                     const badge = getAvailLabel(avail);
                     const shift = (scheduleMap[iso] && scheduleMap[iso][u.id]) || '';
+                    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
 
                     return `
-                        <td class="py-3 px-2 border-b border-neutral-100 align-top">
-                            <div class="flex flex-col gap-1.5">
+                        <td class="py-2 px-1 border-b border-neutral-100 align-top ${isWeekend ? 'bg-neutral-50' : ''}">
+                            <div class="flex flex-col gap-1">
                                 ${showAvail ? `
-                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border text-center truncate ${badge.cls}">
+                                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full border text-center truncate ${badge.cls}">
                                         ${badge.text}
                                     </span>
                                 ` : ''}
                                 ${canManage ? `
-                                    <input type="text" value="${escapeHtml(shift)}" placeholder="bv. 06:00-14:00"
+                                    <input type="text" value="${escapeHtml(shift)}" placeholder="bv. 06-14"
                                         onchange="window.setShift('${iso}', '${u.id}', this.value)"
-                                        class="w-full px-2 py-1.5 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-[11px] font-medium text-center text-atelier-black placeholder:text-neutral-400 focus:outline-none focus:border-atelier-black">
+                                        class="w-full px-1.5 py-1 rounded-lg bg-atelier-offwhite border border-atelier-lineLight text-[10px] font-medium text-center text-atelier-black placeholder:text-neutral-400 focus:outline-none focus:border-atelier-black">
                                 ` : `
-                                    <div class="text-[11px] font-semibold text-center px-2 py-1.5 rounded-lg ${shift ? 'bg-atelier-black text-white' : 'bg-neutral-100 text-neutral-400'}">
+                                    <div class="text-[10px] font-semibold text-center px-1.5 py-1 rounded-lg ${shift ? 'bg-atelier-black text-white' : 'bg-neutral-100 text-neutral-400'}">
                                         ${shift ? escapeHtml(shift) : 'Vrij'}
                                     </div>
                                 `}
@@ -1403,7 +1797,7 @@
 
                 return `
                     <tr>
-                        <td class="py-3 pr-4 border-b border-neutral-100">
+                        <td class="py-2.5 pr-4 border-b border-neutral-100 sticky left-0 bg-white z-10">
                             <p class="font-semibold text-sm text-atelier-black">${escapeHtml(u.username)}</p>
                             <p class="text-[10px] text-atelier-muted">${escapeHtml(u.role)}</p>
                         </td>
@@ -1411,6 +1805,73 @@
                     </tr>
                 `;
             }).join('');
+        }
+
+        function autoGenerateMonthlySchedule() {
+            if (!hasPermission('manageSchedule')) return;
+            const monthDates = getMonthDates(currentScheduleMonth);
+            let assignedCount = 0;
+
+            // Compteur de shifts pour répartir équitablement entre les employés
+            const shiftCounts = {};
+            users.forEach(u => { shiftCounts[u.id] = 0; });
+
+            const pickAvailableUser = (iso, acceptedStatuses, alreadyAssignedIds) => {
+                const candidates = users.filter(u => {
+                    if (alreadyAssignedIds.has(u.id)) return false;
+                    const avail = (availabilityMap[iso] && availabilityMap[iso][u.id]) || '';
+                    return acceptedStatuses.includes(avail);
+                });
+                if (candidates.length === 0) return null;
+                candidates.sort((a, b) => (shiftCounts[a.id] || 0) - (shiftCounts[b.id] || 0));
+                return candidates[0];
+            };
+
+            monthDates.forEach(d => {
+                const iso = formatDateISO(d);
+                const dayOfWeek = d.getDay(); // 0=Zo, 1=Ma, 2=Di, 3=Wo, 4=Do, 5=Vr, 6=Za
+                scheduleMap[iso] = {};
+
+                // Maandag & Dinsdag: gesloten
+                if (dayOfWeek === 1 || dayOfWeek === 2) return;
+
+                let requiredShifts = [];
+                if (dayOfWeek >= 3 && dayOfWeek <= 5) {
+                    // Woensdag tot vrijdag: 06:00 - 15:00
+                    requiredShifts = [
+                        { label: '06:00-15:00', accepted: ['available', 'morning', 'afternoon'] }
+                    ];
+                } else if (dayOfWeek === 6) {
+                    // Zaterdag: 1x 06:00-11:00, 1x 09:00-14:30
+                    requiredShifts = [
+                        { label: '06:00-11:00', accepted: ['available', 'morning'] },
+                        { label: '09:00-14:30', accepted: ['available', 'afternoon', 'morning'] }
+                    ];
+                } else if (dayOfWeek === 0) {
+                    // Zondag: 1x 06:00-11:00, 1x 06:00-10:00, 1x 09:00-15:00
+                    requiredShifts = [
+                        { label: '06:00-11:00', accepted: ['available', 'morning'] },
+                        { label: '06:00-10:00', accepted: ['available', 'morning'] },
+                        { label: '09:00-15:00', accepted: ['available', 'afternoon', 'morning'] }
+                    ];
+                }
+
+                const alreadyAssigned = new Set();
+                requiredShifts.forEach(req => {
+                    const picked = pickAvailableUser(iso, req.accepted, alreadyAssigned);
+                    if (picked) {
+                        scheduleMap[iso][picked.id] = req.label;
+                        alreadyAssigned.add(picked.id);
+                        shiftCounts[picked.id] = (shiftCounts[picked.id] || 0) + 1;
+                        assignedCount++;
+                    }
+                });
+            });
+
+            saveSchedule();
+            renderSchedule();
+            lucide.createIcons();
+            showToast(`Maandplanning gegenereerd (${assignedCount} shifts ingevuld volgens uw uren)`);
         }
 
         window.setMyAvailability = (isoDate, status) => {
@@ -1604,6 +2065,116 @@
         };
 
         // --- EVENT LISTENERS ---
+
+        // Wisselen tussen Klant en Medewerker op het aanmeldscherm
+        const authTabClient = document.getElementById('auth-tab-client');
+        const authTabStaff = document.getElementById('auth-tab-staff');
+        const loginPwHint = document.getElementById('login-pw-hint');
+        const authHelperText = document.getElementById('auth-helper-text');
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            clearAuthError();
+            document.getElementById('register-client-form').classList.add('hidden');
+            document.getElementById('setup-password-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+
+            if (mode === 'client') {
+                authTabClient.className = 'py-2 rounded-lg text-xs font-semibold transition-all bg-white text-atelier-black cursor-pointer';
+                authTabStaff.className = 'py-2 rounded-lg text-xs font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                loginPwHint.classList.add('hidden');
+                authHelperText.classList.remove('hidden');
+            } else {
+                authTabStaff.className = 'py-2 rounded-lg text-xs font-semibold transition-all bg-white text-atelier-black cursor-pointer';
+                authTabClient.className = 'py-2 rounded-lg text-xs font-medium transition-all text-neutral-400 hover:text-white cursor-pointer';
+                loginPwHint.classList.remove('hidden');
+                authHelperText.classList.add('hidden');
+            }
+        }
+
+        authTabClient.addEventListener('click', () => setAuthMode('client'));
+        authTabStaff.addEventListener('click', () => setAuthMode('staff'));
+
+        document.getElementById('btn-show-register').addEventListener('click', () => {
+            clearAuthError();
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('auth-mode-tabs').classList.add('hidden');
+            document.getElementById('register-client-form').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-back-from-register').addEventListener('click', () => {
+            clearAuthError();
+            document.getElementById('register-client-form').classList.add('hidden');
+            document.getElementById('auth-mode-tabs').classList.remove('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+        });
+
+        document.getElementById('register-client-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAuthError();
+            const name = document.getElementById('reg-name').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const pw = document.getElementById('reg-password').value;
+
+            if (!name || !phone || pw.length < 4) {
+                showAuthError('Vul alle velden in (wachtwoord min. 4 tekens).');
+                return;
+            }
+            if (users.some(u => u.username.toLowerCase() === name.toLowerCase())) {
+                showAuthError('Er bestaat al een account met deze naam.');
+                return;
+            }
+
+            const newClient = {
+                id: 'client-' + Date.now(),
+                username: name,
+                phone,
+                role: 'Klant',
+                accountType: 'client',
+                passwordHash: await hashPassword(pw),
+                mustSetPassword: false,
+                isMainAdmin: false,
+                permissions: {}
+            };
+
+            users.push(newClient);
+            saveUsers();
+            document.getElementById('auth-mode-tabs').classList.remove('hidden');
+            loginSuccess(newClient);
+        });
+
+        document.getElementById('client-checkout-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!activeSessionUser || activeSessionUser.accountType !== 'client') return;
+            if (clientCart.length === 0) {
+                showToast('Voeg eerst producten toe aan uw winkelmandje');
+                return;
+            }
+            const pickupDate = document.getElementById('client-pickup-date').value;
+            const pickupTime = document.getElementById('client-pickup-time').value;
+            const notes = document.getElementById('client-pickup-notes').value.trim();
+
+            const items = clientCart.map(c => ({ name: c.name, qty: c.qty, notes }));
+            allOrders.push({
+                id: 'ord-' + Date.now(),
+                clientName: activeSessionUser.username,
+                phone: activeSessionUser.phone || '',
+                pickupDate,
+                pickupTime,
+                employeeName: 'Online (Klant)',
+                paymentStatus: 'Niet betaald',
+                status: 'Te doen',
+                items,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            });
+
+            saveOrders();
+            clientCart = [];
+            document.getElementById('client-pickup-notes').value = '';
+            renderClientCart();
+            showToast('Bedankt! Uw bestelling staat nu bij de bakker.');
+        });
 
         // Login formulier
         document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -1814,6 +2385,25 @@
             renderAll();
         });
 
+        // Maandnavigatie & Auto-generator (Maandplanning)
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+            currentScheduleMonth = new Date(currentScheduleMonth.getFullYear(), currentScheduleMonth.getMonth() - 1, 1);
+            renderSchedule();
+            lucide.createIcons();
+        });
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+            currentScheduleMonth = new Date(currentScheduleMonth.getFullYear(), currentScheduleMonth.getMonth() + 1, 1);
+            renderSchedule();
+            lucide.createIcons();
+        });
+        document.getElementById('btn-current-month').addEventListener('click', () => {
+            const now = new Date();
+            currentScheduleMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            renderSchedule();
+            lucide.createIcons();
+        });
+        document.getElementById('btn-auto-generate-schedule').addEventListener('click', autoGenerateMonthlySchedule);
+
         // Filters
         document.getElementById('search-input').addEventListener('input', () => {
             renderOrders();
@@ -1880,6 +2470,25 @@
         loadAvailability();
         loadSchedule();
         lucide.createIcons();
+
+        // Subtiele sneeuwvlokjes aanmaken voor beide interfaces
+        (function initChristmasSnow() {
+            const snowContainer = document.getElementById('christmas-snow');
+            if (!snowContainer) return;
+            const symbols = ['❄', '❅', '·'];
+            for (let i = 0; i < 18; i++) {
+                const flake = document.createElement('span');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[i % symbols.length];
+                flake.style.left = `${(i * 5.7) % 100}%`;
+                flake.style.fontSize = `${10 + (i % 4) * 3}px`;
+                flake.style.animationDuration = `${8 + (i % 6) * 2.5}s`;
+                flake.style.animationDelay = `${(i % 7) * -1.8}s`;
+                snowContainer.appendChild(flake);
+            }
+        })();
+
+        initFirebase();
 
         const savedSessionId = localStorage.getItem(STORAGE_SESSION_KEY);
         if (savedSessionId) {
